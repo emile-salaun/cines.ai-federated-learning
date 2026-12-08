@@ -312,7 +312,7 @@ class TrackedFedAvg(FedAvg):
         return result
 
     def _evaluate(self, state):
-        model = build_model(self.shape)
+        model = build_model(self.shape, self.num_classes)
         model.load_state_dict(state)
         return test_per_class(model, self.subset_loader, DEVICE, self.num_classes)
 
@@ -430,7 +430,7 @@ def main(grid: Grid, context: Context) -> None:
 
     def global_evaluate(server_round: int, arrays: ArrayRecord) -> MetricRecord:
         """Evaluate the global model on the centralized test set."""
-        model = build_model(shape)
+        model = build_model(shape, len(classes))
         model.load_state_dict(arrays.to_torch_state_dict())
         loss, acc, per_class = test_per_class(model, testloader, DEVICE, len(classes))
         writer.add_round(server_round, acc, loss, per_class)
@@ -455,7 +455,7 @@ def main(grid: Grid, context: Context) -> None:
     result = strategy.start(
         grid=grid,
         timeout=timeout,
-        initial_arrays=ArrayRecord(build_model(shape).state_dict()),
+        initial_arrays=ArrayRecord(build_model(shape, len(classes)).state_dict()),
         train_config=ConfigRecord({"lr": float(cfg["learning-rate"])}),
         num_rounds=int(cfg["num-server-rounds"]),
         evaluate_fn=global_evaluate,

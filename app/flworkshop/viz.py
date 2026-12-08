@@ -131,7 +131,7 @@ def prepare(num_clients: int = 5, cpus: int = 2) -> dict[str, int]:
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
 
     print(f"Simulated federation: {num_clients} clients, {cpus} CPUs in total")
-    for name in ("fashion_mnist", "cifar10"):
+    for name in ("organamnist", "fashion_mnist", "cifar10"):
         path = DEFAULT_DATA_DIR / f"{name}.pt"
         state = "OK" if path.exists() else "missing (uv run python scripts/prepare_data.py)"
         print(f"Data {name:<14}: {state}")

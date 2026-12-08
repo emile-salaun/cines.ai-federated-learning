@@ -35,7 +35,7 @@ def _num_clients(run: dict) -> int:
 def _context(config_json: str, num_clients: int) -> dict:
     """What the dashboard needs besides the run itself (cached per configuration)."""
     from flworkshop import baselines
-    from flworkshop.data import input_shape, label_distribution
+    from flworkshop.data import input_shape, label_distribution, specialist_names
 
     config = json.loads(config_json)
     counts = label_distribution(config, num_clients)
@@ -46,6 +46,8 @@ def _context(config_json: str, num_clients: int) -> dict:
         "references": baselines.load(config, num_clients),
         "label_counts": counts.tolist(),
         "raw_bytes": [float(n) * per_image for n in counts.sum(axis=1)],
+        "client_names": (specialist_names(config.get("dataset", ""), num_clients)
+                         if config.get("partitioning") == "specialists" else None),
     }
 
 

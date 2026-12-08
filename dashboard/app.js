@@ -66,8 +66,16 @@ function writeHash() {
 }
 
 // ============================================================================ data
+// Department of each client for partitioning="specialists" (set by derive()).
+let CLIENT_NAMES = null;
+function clientName(pid) {
+  const dep = CLIENT_NAMES && CLIENT_NAMES[pid];
+  return dep ? `client ${pid} · ${dep}` : `client ${pid}`;
+}
+
 function derive(p) {
   const run = p.run;
+  CLIENT_NAMES = p.client_names || null;
   const rounds = run.rounds || [];
   const ids = new Set();
   rounds.forEach((r) => Object.keys(r.clients || {}).forEach((k) => ids.add(+k)));
@@ -86,10 +94,11 @@ function recognized(perClass) {
 }
 
 function describeConfig(cfg) {
-  const parts = [cfg.dataset === "cifar10" ? "CIFAR-10" : "Fashion-MNIST"];
+  const parts = [{ cifar10: "CIFAR-10", fashion_mnist: "Fashion-MNIST" }[cfg.dataset] || "OrganAMNIST"];
   if (cfg.partitioning === "iid") parts.push("IID data");
   if (cfg.partitioning === "dirichlet") parts.push(`Dirichlet α = ${cfg["dirichlet-alpha"]}`);
   if (cfg.partitioning === "pathological") parts.push(`${cfg["classes-per-partition"]} classes per client`);
+  if (cfg.partitioning === "specialists") parts.push("specialist departments");
   if (+cfg["fraction-train"] < 1) parts.push(`${pct(+cfg["fraction-train"])} of clients per round`);
   if (+cfg["dropout-rate"] > 0) parts.push(`${pct(+cfg["dropout-rate"])} dropouts`);
   if (+cfg["proximal-mu"] > 0) parts.push(`FedProx μ = ${cfg["proximal-mu"]}`);
@@ -212,7 +221,7 @@ function holdings(D) {
     const color = clientColor(i, D.counts.length);
     const total = row.reduce((a, b) => a + b, 0);
     const bars = row.map((v, j) => `<span title="${esc(D.classes[j] || j)} : ${int(v)}" style="height:${Math.max(2, (v / max) * 100)}%;background:${color};opacity:${v ? 0.9 : 0.15}"></span>`).join("");
-    return `<div class="holding"><div class="name"><span class="dotc" style="background:${color}"></span>client ${i}</div>
+    return `<div class="holding"><div class="name"><span class="dotc" style="background:${color}"></span>${clientName(i)}</div>
       <div class="bars" aria-label="images per class">${bars}</div>
       <div class="meta">${int(total)} images, ${D.raw ? mb(D.raw[i]) : ""} kept on site</div></div>`;
   }).join("") + `</div>`;
@@ -265,7 +274,7 @@ function renderTogether(D) {
   const series = [];
   if (refs) {
     Object.entries(refs.alone).forEach(([pid, a]) => series.push({
-      name: `client ${pid} solo`, color: clientColor(+pid, D.n), width: 1.6, opacity: 0.85,
+      name: `${clientName(pid)} solo`, color: clientColor(+pid, D.n), width: 1.6, opacity: 0.85,
       points: a.rounds.map((x) => [x.round, x.accuracy]), dot: false,
     }));
     series.push({ name: "centralised", color: faint, width: 2, dash: "6 5", end: true,
@@ -289,7 +298,7 @@ function renderTogether(D) {
   if (refs) {
     const ri = Math.min(r, refs.centralized.rounds.length - 1);
     Object.entries(refs.alone).forEach(([pid, a]) => rows.push({
-      label: `client ${pid} solo`, dot: clientColor(+pid, D.n), values: a.rounds[ri].per_class }));
+      label: `${clientName(pid)} solo`, dot: clientColor(+pid, D.n), values: a.rounds[ri].per_class }));
     rows.push({ gap: true });
   }
   rows.push({ label: "together (FL)", cls: "together", values: D.last.per_class });
@@ -332,7 +341,7 @@ function renderRun(D) {
     </div>`;
 
   const series = D.clients.map((pid) => ({
-    name: `client ${pid}`, color: clientColor(pid, D.n), width: 1.6,
+    name: clientName(pid), color: clientColor(pid, D.n), width: 1.6,
     points: D.rounds.filter((r) => r.round > 0).map((r) => {
       const c = clientAt(r, pid);
       return [r.round, c.status === "ok" ? c.local_acc : null];
@@ -347,7 +356,7 @@ function renderRun(D) {
   for (let k = 1; k <= D.total; k++) g += `<th>${k}</th>`;
   g += `</tr></thead><tbody>`;
   D.clients.forEach((pid) => {
-    g += `<tr><th><span class="dotc" style="background:${clientColor(pid, D.n)}"></span>client ${pid}</th>`;
+    g += `<tr><th><span class="dotc" style="background:${clientColor(pid, D.n)}"></span>${clientName(pid)}</th>`;
     for (let k = 1; k <= D.total; k++) {
       const r = D.rounds.find((x) => x.round === k);
       if (!r) { g += `<td class="future"></td>`; continue; }
@@ -363,7 +372,7 @@ function renderRun(D) {
 
   // drift
   const drift = D.clients.map((pid) => ({
-    name: `client ${pid}`, color: clientColor(pid, D.n), width: 2, end: true,
+    name: clientName(pid), color: clientColor(pid, D.n), width: 2, end: true,
     points: D.rounds.filter((r) => r.round > 0).map((r) => {
       const c = clientAt(r, pid);
       return [r.round, c.status === "ok" ? c.divergence : null];
@@ -377,7 +386,7 @@ function renderRun(D) {
   // per-class: last local model of each client + global
   const rows = D.clients.map((pid) => {
     const lastOk = [...D.rounds].reverse().find((r) => clientAt(r, pid).status === "ok");
-    return { label: lastOk ? `client ${pid} (round ${lastOk.round})` : `client ${pid}`,
+    return { label: lastOk ? `${clientName(pid)} (round ${lastOk.round})` : clientName(pid),
       dot: clientColor(pid, D.n), values: lastOk ? clientAt(lastOk, pid).local_per_class : null };
   });
   rows.push({ gap: true });
@@ -519,7 +528,7 @@ function playRound(D, R) {
     const ly = vertical ? y - 12 : cy + (Rr + nr + 22) * Math.sin(a) - 6;
     const anchor = vertical || Math.cos(a) > 0.3 ? "start" : "end";
     const st = c.status === "ok" ? `${int(c.num_examples || 0)} images` : c.status === "failed" ? "disconnected" : "not sampled";
-    svg += `<text class="lab strong" x="${lx}" y="${ly}" text-anchor="${anchor}">client ${pid}</text>`;
+    svg += `<text class="lab strong" x="${lx}" y="${ly}" text-anchor="${anchor}">${clientName(pid)}</text>`;
     svg += `<text class="lab" x="${lx}" y="${ly + 15}" text-anchor="${anchor}">${st}</text>`;
     if (D.raw) svg += `<text class="lab" x="${lx}" y="${ly + 30}" text-anchor="${anchor}" fill="${faint}">${mb(D.raw[pid])} of data, kept</text>`;
   });
@@ -535,7 +544,7 @@ function playRound(D, R) {
 
   // ---- timeline (real seconds)
   const TW = 600, rowH = 28, left = 82, top = 6, pw = TW - left - 14;
-  const rowsTl = ["server", ...D.clients.map((p) => `client ${p}`)];
+  const rowsTl = ["server", ...D.clients.map((p) => clientName(p))];
   const TH = top + rowH * rowsTl.length + 26;
   const X = (t) => left + ((t - t0) / real) * pw;
   let tl = `<svg viewBox="0 0 ${TW} ${TH}">`;
@@ -595,7 +604,7 @@ function playRound(D, R) {
       <dt>Client data</dt><dd class="strong">${rawTotal != null ? mb(rawTotal) : "—"}, never sent</dd>
     </dl>
     <table class="plain"><thead><tr><th>client</th><th class="num">data kept</th><th class="num">exchanged since round 1</th></tr></thead><tbody>
-    ${D.clients.map((pid, i) => `<tr><td><span class="dotc" style="background:${clientColor(pid, D.n)}"></span>client ${pid}</td><td class="num">${D.raw ? mb(D.raw[pid]) : "—"}</td><td class="num">${mb(perClient[i])}</td></tr>`).join("")}
+    ${D.clients.map((pid, i) => `<tr><td><span class="dotc" style="background:${clientColor(pid, D.n)}"></span>${clientName(pid)}</td><td class="num">${D.raw ? mb(D.raw[pid]) : "—"}</td><td class="num">${mb(perClient[i])}</td></tr>`).join("")}
     </tbody></table>
     <p class="note" style="margin:10px 0 0">Clients never talk to each other: every message goes through the server.</p>`;
 

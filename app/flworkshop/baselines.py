@@ -29,7 +29,7 @@ from flworkshop.paths import APP_DIR, REFERENCES_DIR
 KEYS = ("dataset", "partitioning", "dirichlet-alpha", "classes-per-partition",
         "num-server-rounds", "local-epochs", "learning-rate", "batch-size", "seed")
 DEFAULTS = {
-    "dataset": "fashion_mnist", "partitioning": "iid", "dirichlet-alpha": 0.1,
+    "dataset": "organamnist", "partitioning": "iid", "dirichlet-alpha": 0.1,
     "classes-per-partition": 2, "num-server-rounds": 10, "local-epochs": 2,
     "learning-rate": 0.01, "batch-size": 32, "seed": 42,
 }
@@ -112,7 +112,7 @@ def _train_task(args) -> dict:
     testloader = load_test(cfg)
     num_classes = len(class_names(cfg))
     torch.manual_seed(seed)            # same initial model as the federated run
-    model = build_model(input_shape(cfg))
+    model = build_model(input_shape(cfg), num_classes)
 
     def evaluate(rnd: int) -> dict:
         loss, acc, per_class = test_per_class(model, testloader, torch.device("cpu"),

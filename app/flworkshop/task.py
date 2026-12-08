@@ -8,7 +8,7 @@ import torch.nn.functional as F
 class Net(nn.Module):
     """Simple CNN (adapted from 'PyTorch: A 60 Minute Blitz').
 
-    Works for 3×32×32 (CIFAR-10) and 1×28×28 (Fashion-MNIST) inputs.
+    Works for 3×32×32 (CIFAR-10) and 1×28×28 (OrganAMNIST, Fashion-MNIST) inputs.
     """
 
     def __init__(self, in_channels: int = 3, img_size: int = 32, num_classes: int = 10):
@@ -31,9 +31,9 @@ class Net(nn.Module):
         return self.fc3(x)
 
 
-def build_model(shape: tuple[int, int, int]) -> Net:
+def build_model(shape: tuple[int, int, int], num_classes: int) -> Net:
     channels, height, _ = shape
-    return Net(in_channels=channels, img_size=height)
+    return Net(in_channels=channels, img_size=height, num_classes=num_classes)
 
 
 def _prepare(images: torch.Tensor) -> torch.Tensor:

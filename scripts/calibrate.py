@@ -31,7 +31,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 APP_DIR = REPO_ROOT / "app"                      # Flower app (pyproject.toml)
 RESULTS = REPO_ROOT / "results" / "calibration"
-DATASETS = ("fashion_mnist", "cifar10")
+DATASETS = ("organamnist", "fashion_mnist", "cifar10")
 
 
 # --------------------------------------------------------------------------- grids
@@ -50,6 +50,8 @@ def grid_noniid(a):
         for alpha in a.alphas:
             yield f"{ds}_dir{alpha}", {**base, "partitioning": "dirichlet", "dirichlet-alpha": alpha}
         yield f"{ds}_patho2", {**base, "partitioning": "pathological", "classes-per-partition": 2}
+        if ds == "organamnist":
+            yield f"{ds}_specialists", {**base, "partitioning": "specialists"}
 
 
 def grid_fedprox(a):

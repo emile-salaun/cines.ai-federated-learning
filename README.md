@@ -49,10 +49,10 @@ an error.
 Linux / macOS and Windows PowerShell:
 
 ```bash
-uv run python scripts/prepare_data.py --dataset fashion_mnist
+uv run python scripts/prepare_data.py --dataset organamnist
 ```
 
-You should see: a line starting with `[fashion_mnist] saved`. From now on, everything
+You should see: a line starting with `[organamnist] saved`. From now on, everything
 runs offline.
 
 **4. Open the notebook**

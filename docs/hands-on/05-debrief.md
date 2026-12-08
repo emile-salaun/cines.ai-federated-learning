@@ -90,7 +90,14 @@ problems (unequal data, slow clients, deadlines, failures) matter most there?
         !flwr run app --stream --run-config "run-name='fedprox' partitioning='dirichlet' dirichlet-alpha=0.1 proximal-mu=0.1"
         ```
 
-    - **Harder images** (needs the CIFAR-10 data):
+    - **Random specialists**: each client gets 2 organs drawn at random instead of a
+      department. Which organs does nobody hold this time?
+
+        ```python
+        !flwr run app --stream --run-config "run-name='random_specialists' partitioning='pathological'"
+        ```
+
+    - **Other images** (needs the CIFAR-10 data):
 
         ```python
         !flwr run app --stream --run-config "run-name='cifar' dataset='cifar10' partitioning='pathological'"

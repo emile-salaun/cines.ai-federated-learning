@@ -18,7 +18,7 @@ from flwr.app import (
 from flwr.clientapp import ClientApp
 
 from flworkshop import places
-from flworkshop.data import input_shape, load_partition
+from flworkshop.data import input_shape, load_partition, num_classes
 from flworkshop.task import build_model
 from flworkshop.task import test as test_fn
 from flworkshop.task import train as train_fn
@@ -105,7 +105,8 @@ def _check_seat(context: Context, msg: Message) -> Message | None:
 
 
 def _model(msg: Message, context: Context):
-    model = build_model(input_shape(context.run_config))
+    cfg = context.run_config
+    model = build_model(input_shape(cfg), num_classes(cfg))
     model.load_state_dict(msg.content["arrays"].to_torch_state_dict())
     return model
 

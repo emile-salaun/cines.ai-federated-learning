@@ -81,12 +81,13 @@ terminal opened at the repository root.
 
     ```text
     Simulated federation: 5 clients, 2 CPUs in total
-    Data fashion_mnist : OK
+    Data organamnist   : OK
+    Data fashion_mnist : missing (uv run python scripts/prepare_data.py)
     Data cifar10       : missing (uv run python scripts/prepare_data.py)
     ```
 
-    followed by an **Open the dashboard** link. `cifar10` may be missing: it is not
-    needed. If `fashion_mnist` is missing, call a trainer.
+    followed by an **Open the dashboard** link. `fashion_mnist` and `cifar10` may be
+    missing: they are not needed. If `organamnist` is missing, call a trainer.
 
 ## 0.3 Open the dashboard
 
@@ -102,7 +103,7 @@ results folder and follows the latest run, round by round.
 
 <div class="ws-checklist" markdown>
 
-- [ ] The setup cell printed the federation and `fashion_mnist : OK`
+- [ ] The setup cell printed the federation and `organamnist : OK`
 - [ ] The dashboard is open in a tab
 {% if scenario == "A" %}
 - [ ] I know my client number

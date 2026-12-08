@@ -27,3 +27,6 @@ startup/
 .git-rewrite
 ._dbindex_
 *.patch
+
+exercices_trainer.md
+ne_*

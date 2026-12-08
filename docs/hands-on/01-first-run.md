@@ -16,25 +16,35 @@ hide:
 
 !!! abstract "Goal"
 
-    Launch a first federation with Flower's own command, where each client holds only
-    **2 classes** out of 10. See what the clients gain by training together, and what
-    travels on the network.
+    Launch a first federation with Flower's own command, where each client is a hospital
+    department that only sees **one or two organs** out of 11. See what the departments
+    gain by training together, and what travels on the network.
 
 Everyone runs the cells in their own notebook; the group predicts and discusses
 together.
 
 ## 1.1 Predict
 
-Each client holds 2 classes of clothes (one has only T-shirts and sneakers, another only
-trousers and shirts…). Before running, write down in your group:
+The model learns to recognise organs on CT scans (OrganAMNIST: 11 organs). Each client
+is a specialist department and only holds the scans of its own organs:
 
-- how many of the 10 classes a client can recognise **alone**;
+| Client | Department | Organs |
+|:---:|---|---|
+| 0 | Cardiology | heart |
+| 1 | Nephrology | left kidney, right kidney |
+| 2 | Pulmonology | left lung, right lung |
+| 3 | Orthopaedics | left femur, right femur |
+| 4 | Hepato-gastro | liver, pancreas |
+
+Before running, write down in your group:
+
+- how many of the 11 organs a department can recognise **alone**;
 - how many the **federated** model will recognise after 10 rounds.
 
 ## 1.2 Run
 
 ```python
-!flwr run app --stream --run-config "run-name='pathological' partitioning='pathological'"
+!flwr run app --stream --run-config "run-name='specialists' partitioning='specialists'"
 ```
 
 `flwr run` sends the app in `app/` and its settings to the SuperLink, which runs the
@@ -60,23 +70,23 @@ in the dashboard.
 ## 1.3 Check in the dashboard
 
 ```python
-viz.dashboard("pathological")
+viz.dashboard("specialists")
 ```
 
-The **Solo or together?** tab compares the federated model with each client trained
+The **Solo or together?** tab compares the federated model with each department trained
 alone ("solo") and with one model trained on all the data ("centralised").
 
 !!! checkpoint "You should see"
 
     Three curves (solo, together, centralised) and the table *What each model can
-    recognise*. In *Each client's data*, {% if scenario == "A" %}find **client `__CLIENT__`**{% else %}pick one client{% endif %}:
-    which two classes does it hold?
+    recognise*. In *Each client's data*, {% if scenario == "A" %}find **client `__CLIENT__`**{% else %}pick one department{% endif %}:
+    which organs does it hold?
 
 ## 1.4 The run lives on the SuperLink
 
 ```python
 !flwr ls
-viz.dashboard("pathological", view="network")
+viz.dashboard("specialists", view="network")
 ```
 
 !!! checkpoint "You should see"
@@ -87,9 +97,10 @@ viz.dashboard("pathological", view="network")
 
 ## Discuss
 
-1. How many classes does a client recognise alone? And the federated model? Compare
+1. How many organs does a department recognise alone? And the federated model? Compare
    with your prediction.
-2. Two classes are recognised by nobody, not even the centralised model. Why?
+2. One organ is recognised by nobody, not even the centralised model. Which one, and
+   why? What would it take to fix it?
 3. Does a client ever talk to another client? Find `Sampled`, `Received` and
    `Aggregated` in the log of 1.2: which step of the animation does each match?
 4. How many MB travelled in 10 rounds? Compare with the volume of the clients' data.

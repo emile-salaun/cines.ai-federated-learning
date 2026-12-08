@@ -15,7 +15,8 @@ from flworkshop.data import PARTITIONINGS, label_distribution, load_arrays
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--dataset", default="fashion_mnist", choices=["fashion_mnist", "cifar10"])
+    p.add_argument("--dataset", default="organamnist",
+                   choices=["organamnist", "fashion_mnist", "cifar10"])
     p.add_argument("--partitioning", default="iid", choices=PARTITIONINGS)
     p.add_argument("--num-partitions", type=int, default=5)
     p.add_argument("--alpha", type=float, default=0.1)

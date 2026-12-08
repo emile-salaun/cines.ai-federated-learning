@@ -75,7 +75,7 @@ flowchart LR
 
     ---
 
-    Each client holds two classes. Alone or together, what can a model recognise? What travels on the network?
+    Each client is a specialist department that sees one or two organs. Alone or together, what can a model recognise? What travels on the network?
 
     <span class="ws-badge">:material-clock-outline: 10 min</span>
     <span class="ws-badge">:material-account-group-outline: Group</span>
@@ -157,16 +157,16 @@ Each run changes only the `--run-config` string. These are all the keys:
 | Key | Values | Default | Used in |
 |---|---|---|---|
 | `run-name` | Letters, digits, `_`, `-`, `.` | run id | Every step (name in the dashboard) |
-| `partitioning` | `iid`, `dirichlet`, `pathological` | `iid` | [Step 1](01-first-run.md), [Step 2](02-heterogeneity.md) |
+| `partitioning` | `iid`, `dirichlet`, `specialists`, `pathological` | `iid` | [Step 1](01-first-run.md), [Step 2](02-heterogeneity.md) |
 | `dirichlet-alpha` | > 0; smaller = more uneven | `0.1` | [Step 2](02-heterogeneity.md), [Step 3](03-compute-vs-communication.md) |
-| `classes-per-partition` | Classes per client for `pathological` | `2` | [Step 1](01-first-run.md) |
+| `classes-per-partition` | Organs per client for `pathological` (drawn at random) | `2` | [Going further](05-debrief.md) |
 | `num-server-rounds` | Number of rounds | `10` | {% if scenario == "A" %}[Step 3](03-compute-vs-communication.md){% else %}–{% endif %} |
 | `local-epochs` | Local epochs per round | `2` | [Step 3](03-compute-vs-communication.md) |
 | `sim-deadline` | Simulated round deadline in seconds (each client trains 5,000 images per second); `0` = none | `0` | {% if scenario == "A" %}–{% else %}[Step 3](03-compute-vs-communication.md){% endif %} |
 | `fraction-train` | Share of clients sampled per round, 0 to 1 | `1.0` | [Going further](05-debrief.md) |
 | `dropout-rate` | Probability that a sampled client fails, 0 to 1 | `0.0` | [Going further](05-debrief.md) |
 | `proximal-mu` | ≥ 0; > 0 turns on FedProx | `0.0` | [Going further](05-debrief.md) |
-| `dataset` | `fashion_mnist`, `cifar10` | `fashion_mnist` | [Going further](05-debrief.md) |
+| `dataset` | `organamnist`, `fashion_mnist`, `cifar10` | `organamnist` | [Going further](05-debrief.md) |
 
 Keep `learning-rate` (0.01), `batch-size` (32) and `seed` (42) as they are: the expected
 results assume these values. What the keys mean: [Concepts](../concepts.md).

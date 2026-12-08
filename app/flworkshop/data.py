@@ -30,7 +30,23 @@ disable_progress_bars()
 warnings.filterwarnings("ignore", message="Classes: .* will NOT be used")
 
 DEFAULT_DATA_DIR = Path.home() / ".cache" / "fl-workshop"
-PARTITIONINGS = ("iid", "dirichlet", "pathological")
+PARTITIONINGS = ("iid", "dirichlet", "pathological", "specialists")
+
+# "specialists": a fixed, documented split where each client is a hospital department
+# holding every image of one or two organs. Defined per dataset, by class name. Client
+# i gets department i (modulo the list); with more clients than departments, the
+# copies of a department share its images. Classes in no department (OrganAMNIST:
+# spleen) are held by nobody, on purpose.
+SPECIALISTS = {
+    "organamnist": (
+        ("Cardiology", ("heart",)),
+        ("Nephrology", ("kidney-left", "kidney-right")),
+        ("Pulmonology", ("lung-left", "lung-right")),
+        ("Orthopaedics", ("femur-left", "femur-right")),
+        ("Hepato-gastro", ("liver", "pancreas")),
+        ("Urology", ("bladder",)),
+    ),
+}
 
 
 def resolve_data_dir(data_dir: str) -> Path:
@@ -69,7 +85,11 @@ def partition_indices(
     The computation is deterministic (fixed seed): every simulated client, and every
     participant, gets exactly the same split.
     """
-    labels = load_arrays(data_dir, dataset)["train_y"].numpy()
+    arrays = load_arrays(data_dir, dataset)
+    labels = arrays["train_y"].numpy()
+    if partitioning == "specialists":
+        return _specialist_indices(dataset, list(arrays["classes"]), labels,
+                                   num_partitions, seed)
     ds = Dataset.from_dict({"label": labels, "idx": np.arange(len(labels))})
 
     if partitioning == "iid":
@@ -103,11 +123,36 @@ def partition_indices(
     )
 
 
+def _specialist_indices(dataset: str, classes: list[str], labels: np.ndarray,
+                        num_partitions: int, seed: int) -> tuple[np.ndarray, ...]:
+    if dataset not in SPECIALISTS:
+        raise ValueError(f"partitioning='specialists' is defined for {sorted(SPECIALISTS)} "
+                         f"only, not dataset={dataset!r}")
+    departments = SPECIALISTS[dataset]
+    owners: dict[int, list[int]] = {}  # department -> clients that play it
+    for client in range(num_partitions):
+        owners.setdefault(client % len(departments), []).append(client)
+    parts: list[list[np.ndarray]] = [[] for _ in range(num_partitions)]
+    rng = np.random.default_rng(seed)
+    for dep, clients in owners.items():
+        for name in departments[dep][1]:
+            idx = rng.permutation(np.flatnonzero(labels == classes.index(name)))
+            for client, chunk in zip(clients, np.array_split(idx, len(clients))):
+                parts[client].append(chunk)
+    return tuple(np.sort(np.concatenate(p)).astype(np.int64) for p in parts)
+
+
+def specialist_names(dataset: str, num_partitions: int) -> list[str] | None:
+    """Department played by each client for partitioning='specialists' (else None)."""
+    deps = SPECIALISTS.get(dataset)
+    return [deps[i % len(deps)][0] for i in range(num_partitions)] if deps else None
+
+
 def _cfg(run_config) -> dict:
     """Extract the data-related keys from the run config."""
     return {
         "data_dir": str(run_config.get("data-dir", "")),
-        "dataset": str(run_config.get("dataset", "fashion_mnist")),
+        "dataset": str(run_config.get("dataset", "organamnist")),
         "partitioning": str(run_config.get("partitioning", "iid")),
         "alpha": float(run_config.get("dirichlet-alpha", 0.1)),
         "classes_per_partition": int(run_config.get("classes-per-partition", 2)),
@@ -170,6 +215,10 @@ def label_distribution(run_config, num_partitions: int) -> np.ndarray:
     )
     num_classes = int(labels.max()) + 1
     return np.stack([np.bincount(labels[i], minlength=num_classes) for i in idx])
+
+
+def num_classes(run_config) -> int:
+    return len(class_names(run_config))
 
 
 def class_names(run_config) -> list[str]:

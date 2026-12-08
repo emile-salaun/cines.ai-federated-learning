@@ -18,5 +18,6 @@
 *[SLURM]: Job scheduler of the HPC clusters, such as Adastra and Jean Zay
 *[JupyterHub]: Multi-user Jupyter server: each participant gets their own notebook environment in the browser
 *[Fashion-MNIST]: 70,000 grayscale 28×28 images of clothing items in 10 classes
+*[OrganAMNIST]: 58,830 grayscale 28×28 CT slices of 11 abdominal organs (MedMNIST v2, CC BY 4.0)
 *[CINES]: Centre Informatique National de l'Enseignement Supérieur, Montpellier: hosts Adastra
 *[IDRIS]: Institut du développement et des ressources en informatique scientifique (CNRS), Orsay: hosts Jean Zay

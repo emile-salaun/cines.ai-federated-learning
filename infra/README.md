@@ -80,7 +80,7 @@ only.
     ```bash
     sudo mkdir -p /etc/skel/notebooks /etc/skel/.cache/fl-workshop
     sudo cp /srv/fl-workshop/repo/notebooks/*.ipynb /etc/skel/notebooks/
-    sudo ln -s /srv/fl-workshop/data/fashion_mnist.pt /etc/skel/.cache/fl-workshop/
+    sudo ln -s /srv/fl-workshop/data/organamnist.pt /etc/skel/.cache/fl-workshop/
     ```
 
 5. Accounts `user01`, `user02`, …: the digits are the seat in phase 2 (`room.join()`

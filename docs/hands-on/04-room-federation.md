@@ -53,7 +53,7 @@ In the file browser of the hub, open `notebooks/join.ipynb` and run its first ce
 
 Pick 1, 2, 5 or 10 local epochs: it is the only number you change. Think back to
 step 3: more local work per round, or making the deadline? With 25 seats, each share
-holds about 2,000 training images.
+holds about 1,300 training images.
 
 Optionally, add where you are, to appear on the room map: a large city or your
 country, in English or French (`"Lyon"`, `"Munich"`, `"Belgique"`). It is shown on the

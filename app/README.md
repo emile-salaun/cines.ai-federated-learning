@@ -28,16 +28,18 @@ uv sync                    # app only
 uv sync --group notebook   # + JupyterLab and matplotlib
 ```
 
-## Prepare the data (once, with access to Hugging Face)
+## Prepare the data (once, with access to Zenodo and Hugging Face)
 
 ```bash
-uv run python scripts/prepare_data.py                           # CIFAR-10 + Fashion-MNIST
+uv run python scripts/prepare_data.py                           # OrganAMNIST + Fashion-MNIST + CIFAR-10
+uv run python scripts/prepare_data.py --dataset organamnist     # the hands-on dataset only
 uv run python scripts/prepare_data.py --data-dir /path/to/shared # elsewhere than ~/.cache/fl-workshop
 ```
 
-Each dataset becomes one file `<data-dir>/<name>.pt` (uint8 tensors): about 185 MB for
-CIFAR-10 and 55 MB for Fashion-MNIST. After that, nothing contacts Hugging Face: the app
-forces `HF_HUB_OFFLINE=1`. For a hub or a training room, prepare the files once and copy
+Each dataset becomes one file `<data-dir>/<name>.pt` (uint8 tensors): about 47 MB for
+OrganAMNIST, 55 MB for Fashion-MNIST and 185 MB for CIFAR-10. OrganAMNIST comes from
+Zenodo (MedMNIST v2, checked by MD5); its official train and validation splits are merged
+into the training set. After that, nothing goes online: the app forces `HF_HUB_OFFLINE=1`. For a hub or a training room, prepare the files once and copy
 the folder to each machine (or share it read-only).
 
 ## Run a simulation (fallback path)
@@ -127,10 +129,10 @@ gateways move it, Flower does not pass it to the ServerApp, and it is personal d
 | `fraction-evaluate` | 1.0 | Share of clients asked to evaluate |
 | `dropout-rate` | 0.0 | Probability that a sampled client "disconnects" during a round |
 | `proximal-mu` | 0.0 | > 0 enables the FedProx proximal term |
-| `dataset` | `fashion_mnist` | `fashion_mnist` or `cifar10` |
-| `partitioning` | `iid` | `iid`, `dirichlet` or `pathological` |
+| `dataset` | `organamnist` | `organamnist`, `fashion_mnist` or `cifar10` |
+| `partitioning` | `iid` | `iid`, `dirichlet`, `specialists` (OrganAMNIST only) or `pathological` |
 | `dirichlet-alpha` | 0.1 | Smaller = more unbalanced (0.1: very non-IID) |
-| `classes-per-partition` | 2 | Classes per client with `pathological` |
+| `classes-per-partition` | 2 | Classes per client with `pathological` (drawn at random) |
 | `num-partitions` | 0 | Number of parts the data is split into; 0 = one per simulated client. Room federation: the seats handed out |
 | `round-timeout` | 0.0 | Round deadline in seconds (deployed mode); later updates are left out; 0 = Flower's default (3,600 s) |
 | `sim-deadline` | 0.0 | Simulated round deadline in seconds: each client "trains" 5,000 images per second; a client over it answers late without training; 0 = none |
@@ -145,11 +147,28 @@ gateways move it, Flower does not pass it to the ServerApp, and it is personal d
 ```bash
 uv run python scripts/show_partitions.py
 uv run python scripts/show_partitions.py --partitioning dirichlet --alpha 0.1
+uv run python scripts/show_partitions.py --partitioning specialists
 uv run python scripts/show_partitions.py --partitioning pathological --classes-per-partition 2
 ```
 
 The script uses the same code as the app: the table is exactly the class split between
 the simulated clients.
+
+`specialists` is a fixed split, defined for OrganAMNIST in `flworkshop/data.py`
+(`SPECIALISTS`): client *i* is a hospital department and holds every image of its organs.
+
+| Client | Department | Organs |
+|:---:|---|---|
+| 0 | Cardiology | heart |
+| 1 | Nephrology | kidney-left, kidney-right |
+| 2 | Pulmonology | lung-left, lung-right |
+| 3 | Orthopaedics | femur-left, femur-right |
+| 4 | Hepato-gastro | liver, pancreas |
+| 5 | Urology | bladder |
+
+With more clients, the list starts again and the copies of a department share its
+images. The spleen belongs to no department, on purpose: nobody can learn it. The
+dashboard shows the department next to each client number.
 
 ## Calibration
 
@@ -244,8 +263,8 @@ They are **precomputed once** and shipped in `references/`: participants do not
 recompute them. It takes a few CPU minutes per configuration:
 
 ```bash
-uv run python scripts/compute_baselines.py                 # Fashion-MNIST: pathological, Dirichlet 0.1, IID
-uv run python scripts/compute_baselines.py --dataset all   # + CIFAR-10
+uv run python scripts/compute_baselines.py                 # OrganAMNIST: specialists, Dirichlet 0.1, IID
+uv run python scripts/compute_baselines.py --dataset all   # + Fashion-MNIST and CIFAR-10 (pathological)
 sbatch scripts/compute_baselines.slurm                                   # on Adastra (replace <project>)
 ```
 
