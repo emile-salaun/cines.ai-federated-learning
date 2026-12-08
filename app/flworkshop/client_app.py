@@ -3,6 +3,7 @@
 import random
 import socket
 import time
+from functools import lru_cache
 
 import torch
 from flwr.app import (
@@ -16,6 +17,7 @@ from flwr.app import (
 )
 from flwr.clientapp import ClientApp
 
+from flworkshop import places
 from flworkshop.data import input_shape, load_partition
 from flworkshop.task import build_model
 from flworkshop.task import test as test_fn
@@ -53,6 +55,22 @@ def _local_epochs(context: Context) -> int:
     return int(context.node_config.get("local-epochs", context.run_config["local-epochs"]))
 
 
+@lru_cache(maxsize=8)
+def _place_id(city: str) -> str:
+    """Place id of the declared city (room map), resolved on this machine: the free
+    text never leaves it. Unknown: not on the map, and a warning in the SuperNode log."""
+    try:
+        return places.resolve(city)[0]
+    except ValueError as exc:
+        print(f"WARNING: city={city!r} is not on the room map: {exc}")
+        return ""
+
+
+def _place(context: Context) -> str:
+    city = str(context.node_config.get("city", "")).strip()
+    return _place_id(city) if city else ""
+
+
 def _local_data(context: Context):
     """Loaders of this client's partition."""
     pid, num = _partition(context)
@@ -70,10 +88,11 @@ def _info(context: Context, **extra) -> ConfigRecord:
     Sent in a ConfigRecord, not in the metrics, so FedAvg does not average it.
     """
     pid, _ = _partition(context)
-    return ConfigRecord(
-        {"partition-id": pid, "local-epochs": _local_epochs(context),
-         "host": socket.gethostname(), **extra}
-    )
+    record = {"partition-id": pid, "local-epochs": _local_epochs(context),
+              "host": socket.gethostname(), **extra}
+    if place := _place(context):     # only if declared: Flower 1.39 cannot count the
+        record["place"] = place      # bytes of an empty string (ConfigRecord.count_bytes)
+    return ConfigRecord(record)
 
 
 def _check_seat(context: Context, msg: Message) -> Message | None:

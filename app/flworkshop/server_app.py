@@ -12,6 +12,7 @@ from flwr.app import ArrayRecord, ConfigRecord, Context, MetricRecord
 from flwr.serverapp import Grid, ServerApp
 from flwr.serverapp.strategy import FedAvg
 
+from flworkshop import places
 from flworkshop.data import class_names, input_shape, load_test, load_test_subset
 from flworkshop.paths import RUNS_DIR
 from flworkshop.task import build_model, test_per_class
@@ -49,6 +50,10 @@ class ResultsWriter:
     (sizes and timestamps, under "comm").
 
     "leaderboard" sums, per client, the rounds on time, late and missed, and the impact.
+
+    Room map: "places" holds the places the SuperNodes declared (`city` in their node
+    config, sent as a place id), "server_place" the `server-city` of the run config. The
+    leaderboard row of a seat carries its place id. Nothing comes from the network.
     """
 
     def __init__(self, path: str, run_config, classes: list[str]):
@@ -59,9 +64,12 @@ class ResultsWriter:
             "started_at": time.time(),
             "rounds": [],
             "leaderboard": [],
+            "places": {},
+            "server_place": _server_place(run_config),
             "finished": False,
         }
         self.node_map: dict[int, int] = {}  # node id -> partition id
+        self.seat_places: dict[int, str] = {}  # partition id -> declared place id
         self.pending: dict[int, dict] = {}  # round -> data collected before evaluation
         self._flush()
 
@@ -94,6 +102,16 @@ class ResultsWriter:
                     c["status"] == "late" for c in entry["clients"].values())
         self._update_leaderboard()
         self._flush()
+
+    def note_place(self, pid: int, place_id: str) -> None:
+        """Remember the place a client declared (ignored if empty or unknown)."""
+        if not place_id or self.seat_places.get(pid) == place_id:
+            return
+        info = places.lookup(place_id)
+        if info is None:
+            return
+        self.seat_places[pid] = place_id
+        self.data["places"][place_id] = info
 
     def add_client(self, server_round: int, node_id: int, pid: int, values: dict) -> None:
         self.node_map[node_id] = pid
@@ -165,6 +183,7 @@ class ResultsWriter:
         rounds = max(sum(e["round"] >= 1 for e in self.data["rounds"]), 1)
         for row in board.values():
             row["presence"] = row["on_time"] / rounds
+            row["place"] = self.seat_places.get(row["client"], "")
         self.data["leaderboard"] = sorted(board.values(), key=lambda r: -r["impact"])
 
     def finish(self, result) -> None:
@@ -254,6 +273,7 @@ class TrackedFedAvg(FedAvg):
                 self.writer.add_failure(server_round, node)
                 continue
             info = msg.content["info"]
+            self.writer.note_place(int(info["partition-id"]), str(info.get("place", "")))
             if info.get("late"):              # missed the simulated deadline
                 self.writer.add_client(server_round, node, int(info["partition-id"]), {
                     "status": "late", "late_by": float(info["sim-time"]) - self.sim_deadline,
@@ -331,6 +351,7 @@ class TrackedFedAvg(FedAvg):
             if server_round is None or msg.has_error():
                 continue
             info = msg.content["info"]
+            self.writer.note_place(int(info["partition-id"]), str(info.get("place", "")))
             self.writer.late_reply(server_round, node, int(info["partition-id"]),
                                    max(0.0, msg.metadata.created_at - deadline),
                                    int(info.get("local-epochs", 0)) or None)
@@ -355,11 +376,25 @@ class TrackedFedAvg(FedAvg):
             if msg.has_error():
                 continue
             info = msg.content["info"]
+            self.writer.note_place(int(info["partition-id"]), str(info.get("place", "")))
             self.writer.add_client(
                 server_round, msg.metadata.src_node_id, int(info["partition-id"]),
                 {"global_on_local_acc": float(msg.content["metrics"]["eval_acc"])},
             )
         return super().aggregate_evaluate(server_round, replies)
+
+
+def _server_place(cfg) -> dict | None:
+    """The room SuperLink on the map: `server-city` of the run config, if known."""
+    city = str(cfg.get("server-city", "")).strip()
+    if not city:
+        return None
+    try:
+        place_id = places.resolve(city)[0]
+    except ValueError as exc:
+        print(f"WARNING: server-city={city!r} is not on the room map: {exc}")
+        return None
+    return {"id": place_id, **places.lookup(place_id)}
 
 
 def _bytes(content) -> int:

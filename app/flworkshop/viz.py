@@ -1,5 +1,8 @@
 """Notebook helpers: prepare the environment and open the web dashboard.
 
+The same helpers exist for a terminal: `fl-workshop setup` and `fl-workshop dashboard`
+(see `flworkshop.cli`).
+
     from flworkshop import viz
     viz.setup()                                   # once: federation, data check, dashboard
 
@@ -95,6 +98,18 @@ def setup(num_clients: int = 5, cpus: int = 2, dashboard_port: int | None = None
     working directory is the repository root, and this environment's `flwr` comes
     first on the PATH.
     """
+    ports = prepare(num_clients, cpus)
+    _STATE["port"] = dashboard_server.start(dashboard_port or ports["dashboard"])
+    dashboard()
+
+
+def prepare(num_clients: int = 5, cpus: int = 2) -> dict[str, int]:
+    """Everything `setup()` does except the dashboard; shared with `fl-workshop setup`.
+
+    Sets this process's environment (variables, PATH, working directory), restarts a
+    stale local SuperLink, writes the simulated federation and checks the data. Returns
+    the user's ports.
+    """
     from flworkshop.data import DEFAULT_DATA_DIR
 
     ports = user_ports()
@@ -120,8 +135,13 @@ def setup(num_clients: int = 5, cpus: int = 2, dashboard_port: int | None = None
         path = DEFAULT_DATA_DIR / f"{name}.pt"
         state = "OK" if path.exists() else "missing (uv run python scripts/prepare_data.py)"
         print(f"Data {name:<14}: {state}")
-    _STATE["port"] = dashboard_server.start(dashboard_port or ports["dashboard"])
-    dashboard()
+    return ports
+
+
+def link(port: int, name: str | None = None, view: str = "together") -> str:
+    """Dashboard address on a given port, optionally on a run and a tab."""
+    query = f"view={view}" + (f"&run={name}" if name else "")
+    return f"{dashboard_server.url(port)}#{query}"
 
 
 def dashboard_link(name: str | None = None, view: str = "together") -> str | None:
@@ -129,8 +149,7 @@ def dashboard_link(name: str | None = None, view: str = "together") -> str | Non
     port = _STATE.get("port")
     if port is None:
         return None
-    query = f"view={view}" + (f"&run={name}" if name else "")
-    return f"{dashboard_server.url(port)}#{query}"
+    return link(port, name, view)
 
 
 def dashboard(name: str | None = None, view: str = "together") -> None:

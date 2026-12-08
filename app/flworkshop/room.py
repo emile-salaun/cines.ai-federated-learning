@@ -2,6 +2,7 @@
 
     from flworkshop import room
     room.join(epochs=2)        # start your SuperNode on your seat, with your local epochs
+    room.join(epochs=2, city="Lyon")   # optional: show your city on the room map
     room.status()              # is it running, how many rounds has it trained?
     room.leave()               # stop it (failure exercise); room.join(...) again to rejoin
 
@@ -15,6 +16,9 @@ Defaults, for a SuperNode on the hub: the seat comes from the digits at the end 
 user name (`user07` -> seat 7) or from FL_WORKSHOP_SEAT, the SuperLink address from
 FL_WORKSHOP_SUPERLINK (default 127.0.0.1:9092, the room SuperLink on the same machine).
 On a laptop, pass both: room.join(epochs=2, seat=7, superlink="<vm-host>:9092").
+
+`city` is optional and declared, never guessed from the network: a large city or a
+country (see `flworkshop.places`). Only its place id (`lyon-fr`) is sent to the server.
 """
 
 import getpass
@@ -27,6 +31,7 @@ import sys
 import time
 from pathlib import Path
 
+from flworkshop import places
 from flworkshop.viz import ENV
 
 STATE_DIR = Path("~/.cache/fl-workshop").expanduser()
@@ -68,19 +73,31 @@ def _stop_local_simulation() -> None:
                    capture_output=True)
 
 
-def command(epochs: int, seat: int, superlink: str) -> list[str]:
+def command(epochs: int, seat: int, superlink: str, place: str = "") -> list[str]:
     """The `flower-supernode` command line for this seat."""
     exe = shutil.which("flower-supernode", path=str(Path(sys.executable).parent)) \
         or "flower-supernode"
+    node_config = f"seat={seat} local-epochs={epochs}" + (f" city='{place}'" if place else "")
     return [exe, "--insecure", "--superlink", superlink,
             "--port", str(BASE_PORT + seat),
-            "--node-config", f"seat={seat} local-epochs={epochs}"]
+            "--node-config", node_config]
 
 
-def join(epochs: int = 2, seat: int | None = None, superlink: str | None = None) -> None:
-    """Start your SuperNode in the background (one per seat)."""
+def join(epochs: int = 2, seat: int | None = None, superlink: str | None = None,
+         city: str | None = None) -> None:
+    """Start your SuperNode in the background (one per seat).
+
+    city: optional, where you are for the room map, e.g. "Lyon" or "France".
+    """
     if epochs not in EPOCHS:
         raise ValueError(f"epochs must be one of {EPOCHS}")
+    place, where, note = "", "", ""
+    if city:
+        try:
+            place, where, note = places.resolve(city)
+        except ValueError as exc:
+            print(exc)
+            return
     seat = _seat(seat)
     superlink = superlink or os.environ.get("FL_WORKSHOP_SUPERLINK", "127.0.0.1:9092")
     if (pid := _running_pid()) is not None:
@@ -89,7 +106,7 @@ def join(epochs: int = 2, seat: int | None = None, superlink: str | None = None)
         return
     _stop_local_simulation()
     STATE_DIR.mkdir(parents=True, exist_ok=True)
-    cmd = command(epochs, seat, superlink)
+    cmd = command(epochs, seat, superlink, place)
     bindir = str(Path(sys.executable).parent)   # the SuperNode starts Flower's helpers
     env = {**os.environ, **ENV, "PATH": bindir + os.pathsep + os.environ.get("PATH", "")}
     with LOG_FILE.open("w") as log:
@@ -103,6 +120,8 @@ def join(epochs: int = 2, seat: int | None = None, superlink: str | None = None)
         print("\n".join(LOG_FILE.read_text().splitlines()[-10:]))
         return
     print(f"Seat {seat}, {epochs} local epoch(s), SuperLink {superlink}")
+    if place:
+        print(f"On the room map: {where}" + (f" ({note})" if note else ""))
     print(f"Running: {shown}")
     print("Check it with room.status(); it waits for the trainers' run.")
 

@@ -1,29 +1,45 @@
+/* CINES look: the colours of the site (docs/assets/stylesheets/extra.css) and the talk
+ * (slides/themes/cines.css), logo green #1f3d37. Data colours (--c*, --failed) stay
+ * the dashboard's own, so statuses and clients remain distinct on a projector. */
 :root {
-  --page: #f3f5f8;
+  --page: #f4f7f6;
   --surface: #ffffff;
-  --ink: #1b2433;
-  --ink-rgb: 27, 36, 51;
-  --muted: #5b6575;
-  --faint: #8a94a6;
-  --line: #e1e5ec;
+  --ink: #142824;
+  --ink-rgb: 20, 40, 36;
+  --muted: #5d6b67;
+  --faint: #8a9b96;
+  --line: #e1e7e5;
+  --brand: #1f3d37;               /* CINES logo green */
+  --accent: #3d8b78;
+  --frame: #e6f0ec;               /* header and tabs, as on the site */
+  --frame-line: #d3e2dc;
+  --map-sea: #f7faf9;
+  --map-land: #e3ebe8;
+  --map-border: #b8c8c2;
   --failed: #d03b3b;
   --c0: #2a78d6; --c1: #eb6834; --c2: #1baf7a; --c3: #eda100;
   --c4: #e87ba4; --c5: #008300; --c6: #6250d6; --c7: #e34948;
-  --serif: "Iowan Old Style", "Charter", "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --radius: 10px;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #10151d;
-    --surface: #161c26;
-    --ink: #e8ecf2;
-    --ink-rgb: 232, 236, 242;
-    --muted: #a3adbd;
-    --faint: #7c879a;
-    --line: #2a3342;
+    --page: #111816;
+    --surface: #17201e;
+    --ink: #e6efec;
+    --ink-rgb: 230, 239, 236;
+    --muted: #96a5a0;
+    --faint: #6f817b;
+    --line: #27332f;
+    --brand: #ffffff;
+    --accent: #6cc3a9;
+    --frame: #17302b;
+    --frame-line: #234740;
+    --map-sea: #131b19;
+    --map-land: #1f2b28;
+    --map-border: #35473f;
     color-scheme: dark;
   }
 }
@@ -44,7 +60,7 @@ a { color: inherit; }
 
 button, select, input { font: inherit; color: inherit; }
 
-:focus-visible { outline: 2px solid var(--c0); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 
 /* ---------------------------------------------------------------- top bar */
 .top {
@@ -53,11 +69,21 @@ button, select, input { font: inherit; color: inherit; }
   align-items: center;
   gap: 12px 28px;
   padding: 14px 28px 0;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  background: var(--frame);
+  border-bottom: 1px solid var(--frame-line);
 }
 
-.brand { font-weight: 650; letter-spacing: -0.01em; margin-right: 8px; }
+.brand {
+  display: inline-flex; align-items: center; gap: 12px;
+  font-weight: 650; letter-spacing: -0.01em; margin-right: 8px; color: var(--brand);
+}
+
+/* CINES logo, drawn in the text colour (green in light mode, white in dark mode) */
+.brand::before {
+  content: ""; width: 62px; height: 25px; flex: none; background: currentColor;
+  -webkit-mask: url("cines-mark.svg") no-repeat center / contain;
+  mask: url("cines-mark.svg") no-repeat center / contain;
+}
 
 .tabs { display: flex; gap: 4px; align-self: flex-end; min-width: 0; max-width: 100%; overflow-x: auto; }
 
@@ -71,14 +97,14 @@ button, select, input { font: inherit; color: inherit; }
   border-bottom: 2px solid transparent;
 }
 
-.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+.tab[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--accent); font-weight: 600; }
 
-.tab:hover { color: var(--ink); }
+.tab:hover { color: var(--brand); }
 
 .runpick { margin-left: auto; display: flex; align-items: center; gap: 10px; padding-bottom: 10px; }
 
 .runpick select {
-  background: var(--page);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 6px 10px;
@@ -128,14 +154,14 @@ h2 { font-size: 16px; margin: 0 0 4px; font-weight: 650; }
 .hero { padding: 6px 0 26px; max-width: 980px; }
 
 .hero p {
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: clamp(22px, 2.6vw, 31px);
   line-height: 1.32;
   margin: 0;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.015em;
 }
 
-.hero .n { font-weight: 700; white-space: nowrap; }
+.hero .n { font-weight: 700; white-space: nowrap; color: var(--brand); }
 
 .hero .alone { color: var(--muted); }
 
@@ -253,7 +279,7 @@ h2 { font-size: 16px; margin: 0 0 4px; font-weight: 650; }
 .pgrid td.late { background: var(--c3); color: #fff; font-weight: 600; font-size: 10px; }
 
 /* ---------------------------------------------------------------- room (projector) */
-.grid2.room { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.grid2.room { grid-template-columns: minmax(0, 1fr); }   /* leaderboard full width: 30 rounds per row */
 
 .board { border-collapse: collapse; width: 100%; font-size: 17px; }
 
@@ -282,6 +308,47 @@ h2 { font-size: 16px; margin: 0 0 4px; font-weight: 650; }
 .strip i.failed, .key i.failed { background: var(--failed); }
 
 .strip i.future { background: none; border: 1px dashed var(--line); }
+
+/* ---------------------------------------------------------------- room map */
+.roommap svg { overflow: hidden; border-radius: 8px; }
+
+.roommap .sea { fill: var(--map-sea); }
+
+.roommap .land { fill: var(--map-land); stroke: var(--map-border); stroke-linejoin: round; }
+
+.roommap .spoke { stroke: var(--faint); opacity: 0.55; }
+
+.roommap .spoke.live { stroke: var(--c2); opacity: 0.9; animation: spoke-flow 1.1s linear infinite; }
+
+@keyframes spoke-flow { to { stroke-dashoffset: calc(-4 * var(--dash)); } }   /* toward the server */
+
+@media (prefers-reduced-motion: reduce) { .roommap .spoke.live { animation: none; } }
+
+.roommap .place { cursor: default; transition: opacity 0.15s; }
+
+.roommap .place.dim { opacity: 0.3; }
+
+.roommap .halo { fill: var(--surface); opacity: 0.85; }
+
+.roommap .core { fill: var(--surface); }
+
+.roommap .count { fill: var(--ink); font-weight: 700; }
+
+.roommap .plabel { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-linejoin: round; }
+
+.roommap .server { fill: var(--ink); stroke: var(--surface); }
+
+.roommap .place.host .core { fill: var(--ink); }
+
+.roommap .place.host .count { fill: var(--surface); }
+
+.mapkey i.idle, .places .strip i.idle { background: var(--faint); }
+
+.grid2.roomgrid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+
+.board.places { font-size: 15px; }
+
+.board.places tr.on td { background: var(--page); }
 
 .impact { display: flex; align-items: center; gap: 10px; }
 
@@ -349,7 +416,7 @@ table.plain td.num, table.plain th.num { text-align: right; }
 
 /* ---------------------------------------------------------------- responsive */
 @media (max-width: 980px) {
-  .grid2, .net { grid-template-columns: 1fr; }
+  .grid2, .grid2.roomgrid, .net { grid-template-columns: 1fr; }
   .grid3 { grid-template-columns: 1fr; }
 }
 

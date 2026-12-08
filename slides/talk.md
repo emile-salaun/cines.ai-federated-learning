@@ -310,7 +310,7 @@ Speaker notes
 
 <div class="stage">
 <div class="countdown" data-minutes="15" title="Click: pause / resume · Double-click: reset">15:00</div>
-<ul><li>Open <code>join.ipynb</code>, run <code>room.join(epochs=…)</code>: one real SuperNode per seat</li><li>Late updates are dropped; the server measures your <strong>impact</strong></li><li><strong>Done when</strong> your seat is on the leaderboard</li></ul>
+<ul><li>Open <code>join.ipynb</code>, run <code>room.join(epochs=…, city=…)</code>: one real SuperNode per seat, on the room map if you give a city</li><li>Late updates are dropped; the server measures your <strong>impact</strong></li><li><strong>Done when</strong> your seat is on the leaderboard</li></ul>
 </div>
 
 <!--
@@ -318,7 +318,8 @@ Speaker notes
 - 0:00-3:00 everyone joins; check the SuperNode count with `flwr supernode ls room`.
 - Start the run (trainers' terminal, values from the runbook):
   flwr run app room --stream --run-config "run-name='room' partitioning='pathological' num-partitions=<seats> sim-deadline=2.0 round-timeout=30 num-server-rounds=30 fraction-evaluate=0.0"
-- Projector: dashboard, Room tab.
+- Projector: dashboard, Map tab while everyone joins (where the room connects from: declared, optional, city level, never read from the network), then Room tab.
+- Optional: add server-city='<hub city>' to the run config to draw the server on the map.
 - Announce the deadline (2 simulated s). Round 15: odd seats run room.leave(); round 20: they rejoin.
 - Last 3 minutes: read the leaderboard; impact = accuracy points lost without your update.
 -->

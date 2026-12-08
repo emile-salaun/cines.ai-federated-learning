@@ -55,8 +55,12 @@ Pick 1, 2, 5 or 10 local epochs: it is the only number you change. Think back to
 step 3: more local work per round, or making the deadline? With 25 seats, each share
 holds about 2,000 training images.
 
+Optionally, add where you are, to appear on the room map: a large city or your
+country, in English or French (`"Lyon"`, `"Munich"`, `"Belgique"`). It is shown on the
+projector: give a city, never an address. Leave it out to stay off the map.
+
 ```python
-room.join(epochs=2)
+room.join(epochs=2, city="Lyon")
 ```
 
 Your seat comes from your hub user name (`user07` is seat 7). It decides your share
@@ -66,11 +70,13 @@ of the data.
 
     ```text
     Seat 7, 2 local epoch(s), SuperLink 127.0.0.1:9092
-    Running: flower-supernode --insecure --superlink 127.0.0.1:9092 --port 9107 --node-config "seat=7 local-epochs=2"
+    On the room map: Lyon, France
+    Running: flower-supernode --insecure --superlink 127.0.0.1:9092 --port 9107 --node-config "seat=7 local-epochs=2 city='lyon-fr'"
     ```
 
-    The second line is the Flower command now running in the background. The same
-    line starts a SuperNode from a terminal.
+    The last line is the Flower command now running in the background. The same
+    line starts a SuperNode from a terminal. Without `city`, the second line is not
+    printed.
 
 Then check it:
 
@@ -85,14 +91,19 @@ room.status()
 
 ## 4.3 Watch the room run
 
-The projector shows the **Room** tab of the trainers' dashboard: the room model, and
-one row per seat with its rounds (green: on time, amber: late, red: disconnected), its
-presence and its impact.
+While the seats join, the projector shows the **Map** tab of the trainers' dashboard:
+one circle per declared place, with its number of seats, coloured by how they did in
+the last round. The place is the one you declared: the server never reads it from the
+network.
+
+Then the **Room** tab: the room model, and one row per seat with its rounds (green: on
+time, amber: late, red: disconnected), its presence and its impact.
 
 !!! checkpoint "You should see"
 
-    Your seat on the leaderboard after the first round or two. A seat that is always
-    late stays at an impact of 0.
+    Your city on the map after your first round, if you gave one. Your seat on the
+    leaderboard after the first round or two. A seat that is always late stays at an
+    impact of 0.
 
 ## 4.4 Stop and rejoin
 
@@ -103,7 +114,7 @@ room.leave()
 ```
 
 Watch the projector: the rounds go on with fewer seats. When the trainers say so,
-rejoin. You may change your local epochs:
+rejoin. You may change your local epochs; your place stays on the map:
 
 ```python
 room.join(epochs=2)
@@ -140,6 +151,8 @@ room.join(epochs=2)
       the room SuperLink is not up yet. Tell a trainer.
     - **`Your SuperNode hit an error`**: read the lines it prints, then call a trainer.
     - **`already running`**: run `room.leave()`, then `room.join(...)` again.
+    - **`... is not in the list of places`**: the list holds large cities and every
+      country. Give the nearest large city, or your country: `city="France"`.
 
 ??? tip "Going further: join from your laptop"
 
@@ -152,16 +165,17 @@ room.join(epochs=2)
 
         ```bash
         uv sync
-        uv run flower-supernode --insecure --superlink <vm-host>:9092 --port 9107 --node-config "seat=7 local-epochs=2"
+        uv run flower-supernode --insecure --superlink <vm-host>:9092 --port 9107 --node-config "seat=7 local-epochs=2 city='Lyon'"
         ```
 
     === "Windows PowerShell"
 
         ```powershell
         uv sync
-        uv run flower-supernode --insecure --superlink <vm-host>:9092 --port 9107 --node-config "seat=7 local-epochs=2"
+        uv run flower-supernode --insecure --superlink <vm-host>:9092 --port 9107 --node-config "seat=7 local-epochs=2 city='Lyon'"
         ```
 
-    Replace `7` with your seat in both places. Stop it with ++ctrl+c++.
+    Replace `7` with your seat in both places, and `Lyon` with your city or country
+    (or remove `city='Lyon'`). Stop it with ++ctrl+c++.
 
 [:octicons-arrow-right-24: Step 5: Debrief](05-debrief.md){ .md-button .md-button--primary }

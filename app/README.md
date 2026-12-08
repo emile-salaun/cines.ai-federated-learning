@@ -81,7 +81,7 @@ partitions and the round deadline. Hub setup and the trainers' commands:
 # Trainers: SuperLink (Fleet API on 0.0.0.0:9092, HTTP API on 127.0.0.1:9093)
 uv run flower-superlink --insecure --disable-runtime-dependency-installation --port 9093
 # Each participant (what notebooks/join.ipynb runs through flworkshop.room.join)
-uv run flower-supernode --insecure --superlink 127.0.0.1:9092 --port 9107 --node-config "seat=7 local-epochs=2"
+uv run flower-supernode --insecure --superlink 127.0.0.1:9092 --port 9107 --node-config "seat=7 local-epochs=2 city='Lyon'"
 # Trainers: the run, on the `room` connection of ~/.flwr/config.toml
 uv run flwr run app room --stream --run-config "run-name='room' partitioning='pathological' num-partitions=25 sim-deadline=2.0 round-timeout=30 num-server-rounds=30 fraction-evaluate=0.0"
 ```
@@ -94,6 +94,26 @@ reply that arrives later is still pulled, only to record the delay. The ServerAp
 measures each on-time client's impact (leave-one-out: accuracy of the average with and
 without its update, on a 2,000-image test subset) and writes a leaderboard into the
 run's results; the dashboard shows it in the **Room** tab.
+
+### Room map
+
+The dashboard's **Map** tab shows where the seats connect from, on a map of Europe. The
+place is **declared**, never guessed from the network: an IP address says nothing
+useful on a hub (every SuperNode connects from the VM itself), VPNs and institutional
+gateways move it, Flower does not pass it to the ServerApp, and it is personal data
+(GDPR).
+
+- `city` in the node config is optional: a large city or a country, in English, French,
+  German, Italian or Spanish (`'Lyon'`, `'Munich'`, `'Allemagne'`, `'Brest, France'`).
+  `room.join(city=...)` checks it at once and prints the place it found.
+- The ClientApp resolves it on the participant's machine against
+  `flworkshop/places_data.py` (about 1,000 cities and every country, from Natural Earth)
+  and sends only the place id (`lyon-fr`) in the `info` record of its replies. Unknown
+  text: no place, and a warning in the SuperNode log.
+- The ServerApp keeps the places in the run's results (`places`, and `place` per
+  leaderboard row); `server-city` in the run config draws the room server too.
+- The basemap (`dashboard/europe-map.js`) and the places list are generated once by
+  `scripts/make_room_map.py`; nothing is downloaded during the workshop.
 
 ## Configuration (`[tool.flwr.app.config]`, overridable with `--run-config`)
 
@@ -118,6 +138,7 @@ run's results; the dashboard shows it in the **Room** tab.
 | `data-dir` | `""` | Folder of the `.pt` files; empty = `~/.cache/fl-workshop` |
 | `run-name` | `""` | Name of the run in the dashboard (results file `<runs dir>/<run-name>.json`); empty = `run-<run id>` |
 | `results-file` | `""` | Absolute path of the results JSON, overrides `run-name` (used by `scripts/calibrate.py`) |
+| `server-city` | `""` | Room map: where the room server is, a city or a country (`'Montpellier'`); empty = not drawn |
 
 ## See what each client receives
 

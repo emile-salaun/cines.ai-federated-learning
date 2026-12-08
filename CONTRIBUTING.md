@@ -20,8 +20,8 @@ material is built and maintained.
 |---|---|
 | `app/` | Flower app, a uv project (`pyproject.toml`, `uv.lock`, `LICENSE` copy required by Flower, `flworkshop/`). Details: [`app/README.md`](app/README.md) |
 | `notebooks/` | `simulation.ipynb` (hands-on phase 1); `join.ipynb` (phase 2, room federation: one SuperNode per participant) |
-| `dashboard/` | Web dashboard served by `flworkshop/dashboard_server.py` |
-| `scripts/` | `prepare_data.py`, `show_partitions.py`, `calibrate.py`, `compute_baselines.py`, `compute_baselines.slurm` |
+| `dashboard/` | Web dashboard served by `flworkshop/dashboard_server.py`; `europe-map.js` (Map tab basemap) is generated |
+| `scripts/` | `prepare_data.py`, `show_partitions.py`, `calibrate.py`, `compute_baselines.py`, `compute_baselines.slurm`, `make_room_map.py` |
 | `references/` | `calibration/` results; solo/centralised baselines to come |
 | `demo-nvflare/` | Description of the NVIDIA FLARE demo across two HPC centres; the demo code lives in a separate private repository |
 | `infra/` | JupyterHub (TLJH) setup: sizing, ports, install plan, room SuperLink |
@@ -42,6 +42,10 @@ uv run --project app flwr run app --stream --run-config "partitioning='dirichlet
 Calibration, the solo/centralised references (`scripts/compute_baselines.py`, or
 `sbatch scripts/compute_baselines.slurm` on Adastra after replacing `<project>` locally)
 and the Flower 1.39 pitfalls are documented in [`app/README.md`](app/README.md).
+
+The room map data (`app/flworkshop/places_data.py`, `dashboard/europe-map.js`) is
+generated once from Natural Earth by `scripts/make_room_map.py` (download links and
+command in its docstring); the workshop itself never downloads it.
 
 ## Website
 

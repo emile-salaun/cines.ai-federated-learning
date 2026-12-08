@@ -112,8 +112,10 @@ seats that never join are data nobody holds.
 flwr run app room --stream --run-config "run-name='room' partitioning='pathological' num-partitions=<seats> sim-deadline=2.0 round-timeout=30 num-server-rounds=30 fraction-evaluate=0.0"
 ```
 
-Projector: a trainer notebook with `viz.setup()`, then the **Room** tab of the
-dashboard.
+Projector: a trainer notebook with `viz.setup()`, then the dashboard: the **Map** tab
+while the seats join (where they connect from, declared by the participants), then the
+**Room** tab. To draw the room server on the map, add `server-city='<hub city>'` to the
+run config.
 
 ## 5. Room run settings
 
@@ -125,6 +127,7 @@ dashboard.
 | `round-timeout` | `30` | Safety net only: a frozen or vanished SuperNode never blocks a round longer |
 | `num-server-rounds` | `30`, to calibrate | Rounds last about 10–15 s: 3 min to join, about 7 min of training, 3 min to read the leaderboard |
 | `fraction-evaluate` | `0.0` | The server evaluates the room model itself; no client evaluation to wait for |
+| `server-city` | Optional, `'<hub city>'` | Draws the room server on the Map tab; the seats' places come from their own `city` |
 
 Calibrate in the load test: the round time (for `num-server-rounds`) with 25 SuperNodes.
 

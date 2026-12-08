@@ -15,6 +15,10 @@ dependencies = [
     "torchvision==0.29.1",
 ]
 
+[project.scripts]
+# Terminal version of the notebook helpers (viz.setup / viz.dashboard)
+fl-workshop = "flworkshop.cli:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["flworkshop"]
 
@@ -42,6 +46,7 @@ proximal-mu = 0.0              # > 0: FedProx proximal term
 round-timeout = 0.0            # round deadline in seconds: later updates are ignored; 0 = none
 sim-deadline = 0.0             # simulated deadline in seconds (5,000 images/s per client); 0 = none
 num-partitions = 0             # data split into this many parts; 0 = one per simulated client
+server-city = ""               # room map: where the room SuperLink is (city or country); empty = not shown
 save-model = false
 run-name = ""                  # name shown in the dashboard; empty = run-<run id>
 results-file = ""              # absolute path of the results JSON; empty = <runs dir>/<run-name>.json
