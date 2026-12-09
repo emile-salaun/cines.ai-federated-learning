@@ -99,7 +99,7 @@ viz.dashboard("specialists", view="network")
 
 1. How many organs does a department recognise alone? And the federated model? Compare
    with your prediction.
-2. One organ is recognised by nobody, not even the centralised model. Which one, and
+2. Two organs are recognised by nobody, not even the centralised model. Which ones, and
    why? What would it take to fix it?
 3. Does a client ever talk to another client? Find `Sampled`, `Received` and
    `Aggregated` in the log of 1.2: which step of the animation does each match?

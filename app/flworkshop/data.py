@@ -35,8 +35,8 @@ PARTITIONINGS = ("iid", "dirichlet", "pathological", "specialists")
 # "specialists": a fixed, documented split where each client is a hospital department
 # holding every image of one or two organs. Defined per dataset, by class name. Client
 # i gets department i (modulo the list); with more clients than departments, the
-# copies of a department share its images. Classes in no department (OrganAMNIST:
-# spleen) are held by nobody, on purpose.
+# copies of a department share its images. Classes in no department are held by
+# nobody, on purpose (OrganAMNIST with 5 clients: bladder and spleen).
 SPECIALISTS = {
     "organamnist": (
         ("Cardiology", ("heart",)),

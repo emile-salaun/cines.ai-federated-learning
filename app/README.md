@@ -85,7 +85,7 @@ uv run flower-superlink --insecure --disable-runtime-dependency-installation --p
 # Each participant (what notebooks/join.ipynb runs through flworkshop.room.join)
 uv run flower-supernode --insecure --superlink 127.0.0.1:9092 --port 9107 --node-config "seat=7 local-epochs=2 city='Lyon'"
 # Trainers: the run, on the `room` connection of ~/.flwr/config.toml
-uv run flwr run app room --stream --run-config "run-name='room' partitioning='pathological' num-partitions=25 sim-deadline=2.0 round-timeout=30 num-server-rounds=30 fraction-evaluate=0.0"
+uv run flwr run app room --stream --run-config "run-name='room' partitioning='pathological' num-partitions=25 sim-deadline=1.5 round-timeout=30 num-server-rounds=30 fraction-evaluate=0.0"
 ```
 
 The room run uses the simulated deadline (`sim-deadline`, as in step 3): a SuperNode
@@ -175,8 +175,9 @@ the simulated clients.
 | 5 | Urology | bladder |
 
 With more clients, the list starts again and the copies of a department share its
-images. The spleen belongs to no department, on purpose: nobody can learn it. The
-dashboard shows the department next to each client number.
+images. With 5 clients, the bladder and the spleen belong to no department, on
+purpose: nobody can learn them (the spleen never has a department). The dashboard shows
+the department next to each client number.
 
 ## Calibration
 

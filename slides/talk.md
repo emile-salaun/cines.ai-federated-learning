@@ -317,7 +317,7 @@ Speaker notes
 Speaker notes
 - 0:00-3:00 everyone joins; check the SuperNode count with `flwr supernode ls room`.
 - Start the run (trainers' terminal, values from the runbook):
-  flwr run app room --stream --run-config "run-name='room' partitioning='pathological' num-partitions=<seats> sim-deadline=2.0 round-timeout=30 num-server-rounds=30 fraction-evaluate=0.0"
+  flwr run app room --stream --run-config "run-name='room' partitioning='pathological' num-partitions=<seats> sim-deadline=1.5 round-timeout=30 num-server-rounds=30 fraction-evaluate=0.0"
 - Projector: dashboard, Map tab while everyone joins (where the room connects from: declared, optional, city level, never read from the network), then Room tab.
 - Optional: add server-city='<hub city>' to the run config to draw the server on the map.
 - Announce the deadline (2 simulated s). Round 15: odd seats run room.leave(); round 20: they rejoin.
