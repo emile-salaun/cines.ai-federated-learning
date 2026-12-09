@@ -7,9 +7,10 @@ participant, never guessed from the network.
     places.resolve("Brest, France")       # a country after a comma picks between namesakes
     places.lookup("lyon-fr")              # name, country, lat, lon
 
-The list (places_data.py, built from Natural Earth) holds large cities and every
-country: a small town is declared as the nearest large city or as its country. Only the
-place id (`lyon-fr`) leaves the participant's machine.
+The list (places_data.py, generated from GeoNames, CC BY 4.0, and Natural Earth) holds,
+in Europe, every town of 15,000 inhabitants and more plus a few research sites, and
+every country: a smaller place is declared as the nearest town or as its country. Only
+the place id (`lyon-fr`) leaves the participant's machine.
 """
 
 import difflib
@@ -112,4 +113,4 @@ def resolve(text: str) -> tuple[str, str, str]:
         names = {label(_pick(cities.get(c) or countries[c], None)[0]) for c in close}
         hint = " Did you mean: " + " / ".join(sorted(names)) + "?"
     raise ValueError(f"{text!r} is not in the list of places.{hint} A small town: give "
-                     "the nearest large city, or your country (city='France').")
+                     "the nearest town, or your country (city='France').")

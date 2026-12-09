@@ -17,7 +17,7 @@ user name (`user07` -> seat 7) or from FL_WORKSHOP_SEAT, the SuperLink address f
 FL_WORKSHOP_SUPERLINK (default 127.0.0.1:9092, the room SuperLink on the same machine).
 On a laptop, pass both: room.join(epochs=2, seat=7, superlink="<vm-host>:9092").
 
-`city` is optional and declared, never guessed from the network: a large city or a
+`city` is optional and declared, never guessed from the network: a town or a
 country (see `flworkshop.places`). Only its place id (`lyon-fr`) is sent to the server.
 """
 

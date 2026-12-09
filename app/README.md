@@ -105,17 +105,25 @@ useful on a hub (every SuperNode connects from the VM itself), VPNs and institut
 gateways move it, Flower does not pass it to the ServerApp, and it is personal data
 (GDPR).
 
-- `city` in the node config is optional: a large city or a country, in English, French,
-  German, Italian or Spanish (`'Lyon'`, `'Munich'`, `'Allemagne'`, `'Brest, France'`).
+- `city` in the node config is optional: a town or a country (`'Orsay'`, `'Lyon'`,
+  `'München'`, `'Allemagne'`, `'Brest, France'`). Large cities and countries are also
+  known by their names in other languages.
   `room.join(city=...)` checks it at once and prints the place it found.
 - The ClientApp resolves it on the participant's machine against
-  `flworkshop/places_data.py` (about 1,000 cities and every country, from Natural Earth)
+  `flworkshop/places_data.py`: about 9,200 places (in Europe, every town of 15,000
+  inhabitants and more, plus Saclay, Bruyères-le-Châtel, Bures-sur-Yvette and Sophia
+  Antipolis; elsewhere, capitals and cities of a million) and every country
   and sends only the place id (`lyon-fr`) in the `info` record of its replies. Unknown
   text: no place, and a warning in the SuperNode log.
 - The ServerApp keeps the places in the run's results (`places`, and `place` per
   leaderboard row); `server-city` in the run config draws the room server too.
 - The basemap (`dashboard/europe-map.js`) and the places list are generated once by
-  `scripts/make_room_map.py`; nothing is downloaded during the workshop.
+  `scripts/make_room_map.py`; nothing is downloaded during the workshop. Places:
+  [GeoNames](https://www.geonames.org) (CC BY 4.0); countries and land: Natural Earth
+  (public domain).
+- On the map, places whose circles would overlap (Paris, Orsay, Saclay...) share one
+  circle, labelled with the largest place and the number of others (`Paris +3`); the
+  table and the tooltip list them one by one.
 
 ## Configuration (`[tool.flwr.app.config]`, overridable with `--run-config`)
 

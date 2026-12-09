@@ -44,8 +44,8 @@ Calibration, the solo/centralised references (`scripts/compute_baselines.py`, or
 and the Flower 1.39 pitfalls are documented in [`app/README.md`](app/README.md).
 
 The room map data (`app/flworkshop/places_data.py`, `dashboard/europe-map.js`) is
-generated once from Natural Earth by `scripts/make_room_map.py` (download links and
-command in its docstring); the workshop itself never downloads it.
+generated once by `scripts/make_room_map.py` from GeoNames (CC BY 4.0) and Natural Earth
+(sources and command in its docstring); the workshop itself never downloads it.
 
 ## Website
 

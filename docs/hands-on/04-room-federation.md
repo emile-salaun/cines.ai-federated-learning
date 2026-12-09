@@ -55,9 +55,9 @@ Pick 1, 2, 5 or 10 local epochs: it is the only number you change. Think back to
 step 3: more local work per round, or making the deadline? With 25 seats, each share
 holds about 1,300 training images.
 
-Optionally, add where you are, to appear on the room map: a large city or your
-country, in English or French (`"Lyon"`, `"Munich"`, `"Belgique"`). It is shown on the
-projector: give a city, never an address. Leave it out to stay off the map.
+Optionally, add where you are, to appear on the room map: your town or your country
+(`"Orsay"`, `"Lyon"`, `"Munich"`, `"Belgique"`). It is shown on the projector: give a
+town, never an address. Leave it out to stay off the map.
 
 ```python
 room.join(epochs=2, city="Lyon")
@@ -151,8 +151,9 @@ room.join(epochs=2)
       the room SuperLink is not up yet. Tell a trainer.
     - **`Your SuperNode hit an error`**: read the lines it prints, then call a trainer.
     - **`already running`**: run `room.leave()`, then `room.join(...)` again.
-    - **`... is not in the list of places`**: the list holds large cities and every
-      country. Give the nearest large city, or your country: `city="France"`.
+    - **`... is not in the list of places`**: in Europe, the list holds every town of
+      15,000 inhabitants and more, and every country. Give the nearest town, or your
+      country: `city="France"`.
 
 ??? tip "Going further: join from your laptop"
 

@@ -826,6 +826,27 @@ function mapViewBox(groups, server) {
   return [clamp(cx - w / 2, 0, M.width - w), clamp(cy - h / 2, 0, M.height - h), w, h];
 }
 
+function clusterPlaces(groups, radius) {
+  /* Places whose bubbles would overlap at this zoom (Orsay, Saclay, Paris...) merge into
+   * one mark, at their seat-weighted centre, labelled "<largest> +N". Largest first. */
+  const marks = [];
+  groups.forEach((g) => {        // groups come sorted by seat count, largest first
+    const m = marks.find((k) => Math.hypot(k.x - g.x, k.y - g.y) < radius(k.seats.length) + radius(g.seats.length));
+    if (!m) {
+      marks.push({ x: g.x, y: g.y, members: [g], seats: [...g.seats], impact: g.impact, count: { ...g.count } });
+      return;
+    }
+    const a = m.seats.length, b = g.seats.length;
+    m.x = (m.x * a + g.x * b) / (a + b); m.y = (m.y * a + g.y * b) / (a + b);
+    m.members.push(g); m.seats.push(...g.seats); m.impact += g.impact;
+    MAP_STATUS.forEach((s) => { m.count[s] += g.count[s]; });
+  });
+  marks.forEach((m) => {
+    m.label = m.members[0].info.name + (m.members.length > 1 ? ` +${m.members.length - 1}` : "");
+  });
+  return marks.sort((p, q) => q.seats.length - p.seats.length);
+}
+
 function renderMap(D) {
   const v = $("#view");
   const M = window.EUROPE_MAP;
@@ -862,11 +883,12 @@ function renderMap(D) {
     <div class="grid2 roomgrid">
       <section class="panel"><div class="chart roommap" id="m-room"></div></section>
       <section class="panel"><h2>Places</h2>
-        <p class="sub">Declared by the participants when they join (optional, a city or a country), never read from the network.
+        <p class="sub">Declared by the participants when they join (optional, a town or a country), never read from the network.
           Impact: summed over the seats of each place.</p>
         <div class="scrollx"><table class="board places"><thead><tr><th>place</th><th class="num">seats</th><th>last round</th><th class="num">impact</th></tr></thead>
           <tbody>${rows}</tbody></table></div>
-        ${outside.length ? `<p class="note">${outside.length} place${outside.length > 1 ? "s" : ""} off the map: listed here only.</p>` : ""}</section>
+        ${outside.length ? `<p class="note">${outside.length} place${outside.length > 1 ? "s" : ""} off the map: listed here only.</p>` : ""}
+        <p class="note">Places: <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0). Map: Natural Earth.</p></section>
     </div>`;
 
   // Marks are sized in screen pixels: f converts them to map units at the drawn size.
@@ -874,59 +896,64 @@ function renderMap(D) {
   const [vx, vy, vw, vh] = mapViewBox(groups, server);
   const f = vw / Math.max(300, box.getBoundingClientRect().width || 700);
   const radius = (n) => (9 + 6 * Math.sqrt(n)) * f;
+  const marks = clusterPlaces(inside, radius);
   let svg = `<svg viewBox="${vx} ${vy} ${vw} ${vh}" role="img" aria-label="Map of the places the seats declared">`;
   svg += `<rect class="sea" x="${vx}" y="${vy}" width="${vw}" height="${vh}"/>`;
   svg += `<path class="land" d="${M.land}" stroke-width="${f}"/>`;
+  // The server's own city, if seats declared it too (or a place next to it), is drawn
+  // as one dark bubble.
+  const near = (m) => server && Math.hypot(m.x - server.x, m.y - server.y) < radius(m.seats.length);
+  const host = server && server.inside ? marks.find(near) : null;
   if (server && server.inside) {
-    inside.forEach((g) => {
-      const live = running && g.count.ok > 0;
-      svg += `<line class="spoke${live ? " live" : ""}" x1="${g.x}" y1="${g.y}" x2="${server.x}" y2="${server.y}"
+    marks.filter((m) => m !== host).forEach((m) => {
+      const live = running && m.count.ok > 0;
+      svg += `<line class="spoke${live ? " live" : ""}" x1="${m.x}" y1="${m.y}" x2="${server.x}" y2="${server.y}"
         stroke-width="${(live ? 2 : 1.2) * f}"${live ? ` stroke-dasharray="${5 * f} ${7 * f}" style="--dash:${12 * f}px"` : ""}/>`;
     });
+    if (!host) {
+      const s = 9 * f;
+      svg += `<rect class="server" x="${server.x - s}" y="${server.y - s}" width="${2 * s}" height="${2 * s}" rx="${3 * f}" stroke-width="${2 * f}"/>`;
+    }
   }
-  // The server's own city, if seats declared it too, is drawn as one dark bubble.
-  const near = (g) => server && Math.hypot(g.x - server.x, g.y - server.y) < radius(g.seats.length);
-  const host = server && server.inside ? inside.find(near) : null;
-  if (server && server.inside && !host) {
-    const s = 9 * f;
-    svg += `<rect class="server" x="${server.x - s}" y="${server.y - s}" width="${2 * s}" height="${2 * s}" rx="${3 * f}" stroke-width="${2 * f}"/>`;
-  }
-  inside.slice().reverse().forEach((g) => {     // largest last: drawn on top
-    const n = g.seats.length, r = radius(n), sw = 5 * f, circ = 2 * Math.PI * r;
-    svg += `<g class="place${g === host ? " host" : ""}" data-id="${esc(g.id)}"><circle cx="${g.x}" cy="${g.y}" r="${r + sw}" class="halo"/>`;
+  marks.slice().reverse().forEach((m, i) => {     // largest last: drawn on top
+    const n = m.seats.length, r = radius(n), sw = 5 * f, circ = 2 * Math.PI * r;
+    svg += `<g class="place${m === host ? " host" : ""}" data-mark="${marks.length - 1 - i}"><circle cx="${m.x}" cy="${m.y}" r="${r + sw}" class="halo"/>`;
     let off = 0;
     MAP_STATUS.forEach((s) => {
-      if (!g.count[s]) return;
-      const len = (g.count[s] / n) * circ;
-      svg += `<circle cx="${g.x}" cy="${g.y}" r="${r}" fill="none" stroke="${color[s]}" stroke-width="${sw}"
-        stroke-dasharray="${len} ${circ - len}" stroke-dashoffset="${-off}" transform="rotate(-90 ${g.x} ${g.y})"/>`;
+      if (!m.count[s]) return;
+      const len = (m.count[s] / n) * circ;
+      svg += `<circle cx="${m.x}" cy="${m.y}" r="${r}" fill="none" stroke="${color[s]}" stroke-width="${sw}"
+        stroke-dasharray="${len} ${circ - len}" stroke-dashoffset="${-off}" transform="rotate(-90 ${m.x} ${m.y})"/>`;
       off += len;
     });
-    svg += `<circle cx="${g.x}" cy="${g.y}" r="${r - sw / 2}" class="core"/>`;
-    svg += `<text x="${g.x}" y="${g.y + 5 * f}" text-anchor="middle" class="count" font-size="${15 * f}">${n}</text></g>`;
+    svg += `<circle cx="${m.x}" cy="${m.y}" r="${r - sw / 2}" class="core"/>`;
+    svg += `<text x="${m.x}" y="${m.y + 5 * f}" text-anchor="middle" class="count" font-size="${15 * f}">${n}</text></g>`;
   });
 
-  // Labels, largest places first: right, left, above or below the bubble, whichever
-  // overlaps nothing drawn so far; a place with no free spot stays unlabelled (tooltip).
-  const fs = 15 * f, taken = inside.map((g) => {
-    const r = radius(g.seats.length) + 5 * f;
-    return [g.x - r, g.y - r, g.x + r, g.y + r];
+  // Labels, largest marks first: right, left, above or below the bubble, whichever
+  // overlaps nothing drawn so far; a mark with no free spot stays unlabelled (tooltip).
+  const fs = 15 * f, taken = marks.map((m) => {
+    const r = radius(m.seats.length) + 5 * f;
+    return [m.x - r, m.y - r, m.x + r, m.y + r];
   });
   if (server && server.inside && !host) taken.push([server.x - 9 * f, server.y - 9 * f, server.x + 9 * f, server.y + 9 * f]);
-  const free = (b) => b[0] >= vx && b[2] <= vx + vw && b[1] >= vy && b[3] <= vy + vh &&
-    !taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
-  const labels = inside.map((g) => ({ g, text: g.info.name }));
-  if (server && server.inside && !host) labels.unshift({ g: { ...server, seats: [] }, text: `Server, ${server.name}`, strong: true });
-  if (host) labels.find((l) => l.g === host).text = `${host.info.name} (server)`;
-  labels.forEach(({ g, text, strong }) => {
-    const r = g.seats.length ? radius(g.seats.length) + 5 * f : 9 * f, w = text.length * fs * 0.56, h = fs * 1.1, gap = 4 * f;
+  // A label may touch its own bubble's square box (diagonal spots), not any other.
+  const free = (b, own) => b[0] >= vx && b[2] <= vx + vw && b[1] >= vy && b[3] <= vy + vh &&
+    !taken.some((t, k) => k !== own && b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
+  const labels = marks.map((m) => ({ m, text: m.label + (m === host ? " (server)" : "") }));
+  if (server && server.inside && !host) labels.unshift({ m: { ...server, seats: [] }, text: `Server, ${server.name}`, strong: true });
+  labels.forEach(({ m, text, strong }) => {
+    const r = m.seats.length ? radius(m.seats.length) + 5 * f : 9 * f, w = text.length * fs * 0.56, h = fs * 1.1, gap = 4 * f;
+    const d = r * 0.72 + gap;      // diagonals: just off the bubble
     const spots = [
-      [g.x + r + gap, g.y - h / 2, "start"], [g.x - r - gap - w, g.y - h / 2, "start"],
-      [g.x - w / 2, g.y - r - gap - h, "start"], [g.x - w / 2, g.y + r + gap, "start"]];
-    const spot = spots.map(([x, y]) => [x, y, x + w, y + h]).find(free);
+      [m.x + r + gap, m.y - h / 2], [m.x - r - gap - w, m.y - h / 2],
+      [m.x - w / 2, m.y - r - gap - h], [m.x - w / 2, m.y + r + gap],
+      [m.x + d, m.y - d - h], [m.x - d - w, m.y - d - h], [m.x + d, m.y + d], [m.x - d - w, m.y + d]];
+    const own = marks.indexOf(m);
+    const spot = spots.map(([x, y]) => [x, y, x + w, y + h]).find((b) => free(b, own));
     if (!spot) return;
     taken.push(spot);
-    svg += `<text class="plabel${strong || g === host ? " strong" : ""}" x="${spot[0]}" y="${spot[1] + h * 0.8}" font-size="${fs}"
+    svg += `<text class="plabel${strong || m === host ? " strong" : ""}" x="${spot[0]}" y="${spot[1] + h * 0.8}" font-size="${fs}"
       stroke-width="${4 * f}">${esc(text)}</text>`;
   });
   svg += `</svg><div class="tip" hidden></div>`;
@@ -934,32 +961,37 @@ function renderMap(D) {
 
   $("#mapfit").addEventListener("click", () => { state.map.fit = !state.map.fit; writeHash(); renderMap(D); });
   const el = box.querySelector("svg"), tip = box.querySelector(".tip");
-  const byId = new Map(groups.map((g) => [g.id, g]));
-  const show = (g, on) => {
-    el.querySelectorAll(".place").forEach((p) => p.classList.toggle("dim", on && p.dataset.id !== g.id));
-    v.querySelectorAll(".places tr[data-id]").forEach((tr) => tr.classList.toggle("on", on && tr.dataset.id === g.id));
+  const markOf = new Map();
+  marks.forEach((m, i) => m.members.forEach((g) => markOf.set(g.id, i)));
+  const show = (i, on) => {
+    el.querySelectorAll(".place").forEach((p) => p.classList.toggle("dim", on && +p.dataset.mark !== i));
+    v.querySelectorAll(".places tr[data-id]").forEach((tr) => tr.classList.toggle("on", on && markOf.get(tr.dataset.id) === i));
   };
   el.querySelectorAll(".place").forEach((p) => {
-    const g = byId.get(p.dataset.id);
+    const i = +p.dataset.mark, m = marks[i];
     p.addEventListener("mousemove", (ev) => {
       const r = box.getBoundingClientRect();
-      tip.innerHTML = `<div><b>${esc(placeLabel(g.info))}</b></div>
-        <div class="row"><span>seats</span><span>${g.seats.map((s) => s.seat).join(", ")}</span></div>` +
-        MAP_STATUS.filter((s) => g.count[s]).map((s) =>
-          `<div class="row"><span><span class="dotc" style="background:${color[s]}"></span>${MAP_STATUS_LABEL[s]}</span><span>${g.count[s]}</span></div>`).join("") +
-        `<div class="row"><span>impact</span><span>${points(g.impact)}</span></div>`;
+      const places = m.members.length > 1
+        ? m.members.map((g) => `<div class="row"><span>${esc(placeLabel(g.info))}</span><span>${g.seats.length}</span></div>`).join("")
+        : `<div><b>${esc(placeLabel(m.members[0].info))}</b></div>`;
+      tip.innerHTML = places +
+        `<div class="row"><span>seats</span><span>${m.seats.map((s) => s.seat).join(", ")}</span></div>` +
+        MAP_STATUS.filter((s) => m.count[s]).map((s) =>
+          `<div class="row"><span><span class="dotc" style="background:${color[s]}"></span>${MAP_STATUS_LABEL[s]}</span><span>${m.count[s]}</span></div>`).join("") +
+        `<div class="row"><span>impact</span><span>${points(m.impact)}</span></div>`;
       tip.hidden = false;
       const left = ev.clientX - r.left, top = ev.clientY - r.top;
       tip.style.left = `${left + (left > r.width * 0.6 ? -tip.offsetWidth - 14 : 14)}px`;
       tip.style.top = `${Math.max(0, top - tip.offsetHeight - 10)}px`;
-      show(g, true);
+      show(i, true);
     });
-    p.addEventListener("mouseleave", () => { tip.hidden = true; show(g, false); });
+    p.addEventListener("mouseleave", () => { tip.hidden = true; show(i, false); });
   });
   v.querySelectorAll(".places tr[data-id]").forEach((tr) => {
-    const g = byId.get(tr.dataset.id);
-    tr.addEventListener("mouseenter", () => show(g, true));
-    tr.addEventListener("mouseleave", () => show(g, false));
+    const i = markOf.get(tr.dataset.id);
+    if (i === undefined) return;      // off the map
+    tr.addEventListener("mouseenter", () => show(i, true));
+    tr.addEventListener("mouseleave", () => show(i, false));
   });
 }
 

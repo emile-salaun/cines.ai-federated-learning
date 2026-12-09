@@ -1,21 +1,25 @@
 """Build the room map data: the places a participant can declare, and the Europe basemap.
 
 Maintainers only, once (the output is committed; the workshop itself stays offline).
-Download the two Natural Earth files (public domain) next to the repository:
+Sources:
 
-    https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places.geojson
-    https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson
+- cities: GeoNames (CC BY 4.0, https://www.geonames.org), as packaged in the
+  `geonamescache` wheel (version pinned below), so no GeoNames download is needed;
+- countries and land: Natural Earth 1:50m admin-0 countries (public domain), downloaded
+  next to the repository from
+  https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson
 
-then, from the repository root:
+From the repository root:
 
-    uv run --with shapely python scripts/make_room_map.py \
-        ne_10m_populated_places.geojson ne_50m_admin_0_countries.geojson
+    uv run --with shapely --with geonamescache==3.0.2 python scripts/make_room_map.py \
+        ne_50m_admin_0_countries.geojson
 
 Writes:
 
-- app/flworkshop/places_data.py: cities (Europe: 100,000 inhabitants and more, France:
-  40,000 and more; elsewhere: capitals and cities of 2 million and more) and countries,
-  with their names in English, French, German, Italian and Spanish.
+- app/flworkshop/places_data.py: cities (Europe: 15,000 inhabitants and more, plus a few
+  smaller research sites; elsewhere: capitals and cities of 1 million and more) and
+  countries. Cities of 50,000 and more and countries also carry their names in
+  other languages (Londres, München, Allemagne...).
 - dashboard/europe-map.js: land and borders as one SVG path, in a Lambert azimuthal
   equal-area projection centred on Europe (as EPSG:3035, on a sphere). The dashboard
   projects the places with the same formula (`project` in dashboard/app.js).
@@ -28,11 +32,12 @@ import sys
 import unicodedata
 from pathlib import Path
 
+import geonamescache
 import numpy as np
 import shapely
 from shapely.geometry import box, shape
 
-PLACES_SRC, COUNTRIES_SRC = sys.argv[1], sys.argv[2]
+COUNTRIES_SRC = sys.argv[1]
 ROOT = Path(__file__).resolve().parent.parent
 PLACES_OUT = ROOT / "app" / "flworkshop" / "places_data.py"
 MAP_OUT = ROOT / "dashboard" / "europe-map.js"
@@ -46,9 +51,17 @@ WINDOW_POINTS = [(-9.0, 37.0), (-5.6, 36.0), (14.5, 35.8), (25.0, 34.8), (34.5, 
                  (30.5, 50.4), (37.6, 55.8), (25.0, 66.5), (-1.0, 60.5), (-10.5, 52.0)]
 MARGIN = 0.03
 WIDTH = 1000
-EUROPE_POP, FRANCE_POP, WORLD_POP = 100_000, 40_000, 2_000_000
-EUROPE_EXTRA = {"TUR", "CYP", "GEO", "ARM", "AZE"}
-ALIAS_FIELDS = ("NAME", "NAMEASCII", "NAME_EN", "NAME_FR", "NAME_DE", "NAME_IT", "NAME_ES")
+EUROPE_POP, WORLD_POP, EXONYM_POP = 15_000, 1_000_000, 50_000
+EUROPE_EXTRA = {"TR", "CY", "GE", "AM", "AZ"}   # GeoNames puts them in Asia
+# Research sites under 15,000 inhabitants: (GeoNames name, country, name shown or None,
+# extra aliases).
+RESEARCH_SITES = [
+    ("Saclay", "FR", None, ()),
+    ("Bruyères-le-Châtel", "FR", None, ()),
+    ("Bures-sur-Yvette", "FR", None, ()),
+    ("Valbonne", "FR", "Valbonne Sophia Antipolis", ("Sophia Antipolis",)),
+]
+MAX_ALIASES = 200
 
 
 def project(lon: float, lat: float) -> tuple[float, float]:
@@ -86,12 +99,10 @@ def aliases(props: dict, fields) -> list[str]:
 # -- countries -------------------------------------------------------------------------
 countries_geo = json.loads(Path(COUNTRIES_SRC).read_text(encoding="utf-8"))["features"]
 by_a3: dict[str, dict] = {}
-continent: dict[str, str] = {}
 countries = []
 for f in countries_geo:
     p = f["properties"]
     iso2 = p["ISO_A2_EH"]
-    continent[p["ADM0_A3"]] = p["CONTINENT"]
     if iso2 == "-99":
         continue
     by_a3[p["ADM0_A3"]] = p
@@ -104,26 +115,54 @@ for f in countries_geo:
                                "NAME_IT", "NAME_ES")) + [iso2.lower(), p["ISO_A3_EH"].lower()],
     })
 
-# -- cities ----------------------------------------------------------------------------
+# -- cities (GeoNames) ------------------------------------------------------------------
+GN = Path(geonamescache.__file__).parent / "data"
+gn_countries = json.loads((GN / "countries.json").read_text(encoding="utf-8"))
+europe_cc = {cc for cc, c in gn_countries.items() if c["continentcode"] == "EU"} | EUROPE_EXTRA
+capitals = {(c["capital"], cc) for cc, c in gn_countries.items()}
+country_name = {c["id"].upper(): c["name"] for c in countries}
+LATIN = re.compile(r"^[A-Za-zÀ-ɏ' .()-]+$")
+
+
+def city_aliases(c: dict, exonyms: bool) -> list[str]:
+    names = [c["name"], c.get("asciiname", "")]
+    if exonyms:   # names in other Latin-script languages (Londres, München...)
+        names += [n for n in c.get("alternatenames", []) if LATIN.match(n) and len(n) <= 40]
+    found = []
+    for n in names:
+        key = norm(n)
+        if key and key not in found:
+            found.append(key)
+    return found[:MAX_ALIASES]
+
+
+def city_row(c: dict, extra: tuple = ()) -> dict | None:
+    cc = c["countrycode"]
+    if cc not in country_name:
+        return None
+    return {
+        "id": f"{slug(c.get('asciiname') or c['name'])}-{cc.lower()}", "name": c["name"],
+        "country": country_name[cc], "lat": c["latitude"], "lon": c["longitude"],
+        "pop": c["population"],
+        "aliases": city_aliases(c, c["population"] >= EXONYM_POP)
+        + [norm(a) for a in extra],
+    }
+
+
 cities = []
-for f in json.loads(Path(PLACES_SRC).read_text(encoding="utf-8"))["features"]:
-    p = f["properties"]
-    country = by_a3.get(p["ADM0_A3"]) or by_a3.get(p["SOV_A3"])
-    if country is None:
-        continue
-    pop = p["POP_MAX"] or 0
-    europe = continent.get(p["ADM0_A3"]) == "Europe" or p["ADM0_A3"] in EUROPE_EXTRA
-    keep = (pop >= FRANCE_POP if p["ADM0_A3"] == "FRA"
-            else pop >= EUROPE_POP or p["ADM0CAP"] == 1 if europe
-            else p["ADM0CAP"] == 1 or pop >= WORLD_POP)
-    if not keep:
-        continue
-    iso2 = country["ISO_A2_EH"].lower()
-    cities.append({
-        "id": f"{slug(p['NAMEASCII'] or p['NAME'])}-{iso2}", "name": p["NAME_EN"] or p["NAME"],
-        "country": country["NAME_EN"], "lat": p["LATITUDE"], "lon": p["LONGITUDE"],
-        "pop": pop, "aliases": aliases(p, ALIAS_FIELDS),
-    })
+for c in json.loads((GN / "cities15000.json").read_text(encoding="utf-8")).values():
+    cc, pop = c["countrycode"], c["population"]
+    keep = pop >= EUROPE_POP if cc in europe_cc else pop >= WORLD_POP or (c["name"], cc) in capitals
+    if keep and (row := city_row(c)):
+        cities.append(row)
+small = json.loads((GN / "cities1000.json").read_text(encoding="utf-8")).values()
+for name, cc, shown, extra in RESEARCH_SITES:
+    match = [c for c in small if c["name"] == name and c["countrycode"] == cc]
+    if not match:
+        raise SystemExit(f"Research site not found in GeoNames: {name} ({cc})")
+    row = city_row(max(match, key=lambda c: c["population"]), extra)
+    row["name"] = shown or row["name"]
+    cities.append(row)
 cities.sort(key=lambda c: -c["pop"])     # first match = largest city
 seen, unique = set(), []
 for c in cities:
@@ -134,8 +173,9 @@ for c in cities:
 lines = [
     '"""Places a participant can declare for the room map. Generated, do not edit.',
     "",
-    "Built by scripts/make_room_map.py from Natural Earth (public domain): 1:10m populated",
-    "places and 1:50m admin-0 countries. Cities are sorted by population, largest first.",
+    "Built by scripts/make_room_map.py. Cities: GeoNames (https://www.geonames.org), licensed",
+    "under CC BY 4.0. Countries: Natural Earth 1:50m admin-0 (public domain). Cities are",
+    "sorted by population, largest first.",
     "",
     "    id: (name, country, latitude, longitude, normalised aliases)",
     '"""',
